@@ -1,5 +1,5 @@
-//! What is chosen in the mod's own menu (`menu/mandys-relove.luau`, drawn by VISE's UI kit). VISE
-//! keeps it in `scripts/.data/mandys-relove.json`, one flat object, written to a new file that is
+//! What is chosen in the mod's own menu (`menu/recast.luau`, drawn by VISE's UI kit). VISE
+//! keeps it in `scripts/.data/recast.json`, one flat object, written to a new file that is
 //! then put in place. Only what was chosen at least once is in it.
 
 use std::path::PathBuf;
@@ -17,7 +17,7 @@ pub struct Chosen {
 }
 
 pub fn file() -> Option<PathBuf> {
-    data_file("mandys-relove.json")
+    data_file("recast.json")
 }
 
 /// A file VISE keeps for a script in `scripts/.data`.
@@ -35,7 +35,7 @@ pub fn data_file(name: &str) -> Option<PathBuf> {
     Some(data.as_ref()?.join(name))
 }
 
-/// 1.3.3: the folder VISE keeps `scripts` in. <VODKA>\plugins\mandy-love.asi: beside `plugins`, as
+/// 1.3.3: the folder VISE keeps `scripts` in. <VODKA>\plugins\recast.asi: beside `plugins`, as
 /// before, when there is a `scripts` folder there; else the folder of VISE's own core (a runner
 /// may keep VISE elsewhere, Larp in its `bin`, or name its plugins' folder otherwise).
 fn pick_root<'a>(beside: &'a std::path::Path, vise: Option<&'a std::path::Path>, is_dir: impl Fn(&std::path::Path) -> bool) -> &'a std::path::Path {

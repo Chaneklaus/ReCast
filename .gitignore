@@ -3,6 +3,6 @@ target/
 *.log
 *.ini
 *.asi
-!mod/mandy-love.asi
+!mod/recast.asi
 __pycache__/
 salida/

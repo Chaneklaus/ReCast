@@ -2,8 +2,8 @@
 -- ReCast: the mod's own menu. The kit's page (ui_kit_page) keeps the rows, the highlight, the tabs
 -- and the buttons; the drawing is the menu's own (the author's design, "The menu's look" near the end).
 -- F3 (or LB + D-pad left) opens and closes it. Goes in VODKA's `scripts` folder, beside VISE's
--- `lib`. What is chosen is kept by VISE in `scripts/.data/mandys-relove.json`; the mod
--- (plugins/mandy-love.asi) reads that file and does the rest. Nothing of the game is touched here.
+-- `lib`. What is chosen is kept by VISE in `scripts/.data/recast.json`; the mod
+-- (plugins/recast.asi) reads that file and does the rest. Nothing of the game is touched here.
 --
 -- Each lead has a tab (Jason, then Lucia): who is played as now (A there goes back to the lead as
 -- the game has them), a search that narrows the list below it, the most asked-for ones, and
@@ -1225,14 +1225,14 @@ end
 local function preview_fail(what: string, err: any)
     if not pv.broken then
         pv.broken = true
-        vise.log("mandys-relove: model preview off until the game restarts: " .. what .. " failed: " .. tostring(err))
+        vise.log("recast: model preview off until the game restarts: " .. what .. " failed: " .. tostring(err))
     end
 end
 
 local function say_once(text: string)
     if pv.said < 5 then
         pv.said += 1
-        vise.log("mandys-relove: model preview: " .. text)
+        vise.log("recast: model preview: " .. text)
     end
 end
 
@@ -1432,7 +1432,7 @@ local function preview_tick(dt: number)
                 pv.phase = "shown"
                 if not pv.told then
                     pv.told = true
-                    vise.log("mandys-relove: model preview: first model shown (" .. want .. ")")
+                    vise.log("recast: model preview: first model shown (" .. want .. ")")
                 end
             else
                 drop_things()
@@ -1491,7 +1491,7 @@ local function free_now(h: any)
     local g = (vise :: any).gameui
     if type(g) == "table" and type(g.picture_release) == "function" then
         pcall(g.picture_release, h.pic.key)
-        vise.log("mandys-relove: portrait " .. tostring(h.id) .. " released")
+        vise.log("recast: portrait " .. tostring(h.id) .. " released")
     end
 end
 
@@ -1540,7 +1540,7 @@ local function save_loading(): boolean
             return true
         elseif not ok and not load_failed[name] then
             load_failed[name] = true
-            vise.log("mandys-relove: " .. name .. " failed: " .. tostring(v))
+            vise.log("recast: " .. name .. " failed: " .. tostring(v))
         end
     end
     return false
@@ -1651,10 +1651,10 @@ function ours.tick()
                     if bound and yes then
                         table.insert(ours.held[name].shown_for, own)
                     else
-                        vise.log("mandys-relove: " .. name .. " not shown for " .. own .. ": " .. tostring(if bound then reason else yes))
+                        vise.log("recast: " .. name .. " not shown for " .. own .. ": " .. tostring(if bound then reason else yes))
                     end
                 end
-                vise.log("mandys-relove: " .. name .. " loaded")
+                vise.log("recast: " .. name .. " loaded")
             else
                 local reason = tostring(if ok then why else key)
                 if reason == "out_of_memory" then
@@ -1662,7 +1662,7 @@ function ours.tick()
                 else
                     ours.failed[name] = true
                 end
-                vise.log("mandys-relove: " .. name .. " not loaded: " .. reason)
+                vise.log("recast: " .. name .. " not loaded: " .. reason)
             end
             return
         end
@@ -1722,7 +1722,7 @@ local function portrait(id: string): any
         else
             no_file[id] = true -- no such file (or not a picture): tried once a session
         end
-        vise.log("mandys-relove: portrait " .. id .. " not loaded: " .. reason)
+        vise.log("recast: portrait " .. id .. " not loaded: " .. reason)
         return nil
     end
     local pic = { key = key, name = name }
@@ -2291,7 +2291,7 @@ page.draw = function(self: any, on_top: boolean?)
             return
         end
         look_failed = true
-        vise.log("mandys-relove: the menu's look failed, the kit's from now on: " .. tostring(err))
+        vise.log("recast: the menu's look failed, the kit's from now on: " .. tostring(err))
         Draw.clip(nil)
         Draw.fade_x(nil)
     end
@@ -2300,7 +2300,7 @@ page.draw = function(self: any, on_top: boolean?)
         local ok, err = pcall(draw_kit_portrait)
         if not ok and not portrait_failed then
             portrait_failed = true
-            vise.log("mandys-relove: portrait not drawn: " .. tostring(err))
+            vise.log("recast: portrait not drawn: " .. tostring(err))
         end
     end
 end
@@ -2333,7 +2333,7 @@ local function pause_game(on: boolean)
         paused_by_menu = on
     elseif not pause_failed then
         pause_failed = true
-        vise.log("mandys-relove: MISC::SET_GAME_PAUSED failed: " .. tostring(err))
+        vise.log("recast: MISC::SET_GAME_PAUSED failed: " .. tostring(err))
     end
 end
 if vise.on_unload ~= nil then
@@ -2374,7 +2374,7 @@ vise.on_tick(function(dt: number?)
         flush_releases(0, ours_wait)
         ours.all_go()
         rest_id, rest_frames = nil, 0
-        vise.log("mandys-relove: a save is loading: every picture is given back")
+        vise.log("recast: a save is loading: every picture is given back")
     end
     game_loading = now_loading
     ours.tick()

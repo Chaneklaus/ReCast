@@ -236,7 +236,7 @@ mod tests {
         }
         assert!(!script.contains("picture_load"));
         // The mod's own menu reads it too, and loads and gives back pictures by it.
-        let menu = include_str!("../menu/mandys-relove.luau");
+        let menu = include_str!("../menu/recast.luau");
         for needed in [format!("0x{PAGE:012X}"), format!("0x{MARK:08X}")] {
             assert!(menu.contains(&needed), "{needed}");
         }

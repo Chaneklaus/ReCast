@@ -1,7 +1,7 @@
 //! Trial 10: "Reset Hair", "Reset Make-up" and "Reset Outfit" on the Options tab of the mod's own menu
-//! (`menu/mandys-relove.luau`), each for one lead: the one in Lucia's place or the one in Jason's,
+//! (`menu/recast.luau`), each for one lead: the one in Lucia's place or the one in Jason's,
 //! as the menu asks. The menu counts each press in its own storage, the file the mod already reads
-//! for the choices (`menu::file`, `scripts/.data/mandys-relove.json`), one count for each lead and
+//! for the choices (`menu::file`, `scripts/.data/recast.json`), one count for each lead and
 //! each reset (`"reset_lucia_hair":2`, `"reset_jason_outfit":1`). The mod reads them with its
 //! settings, every second, and does each press once (`Orders::take`). What a reset does is in
 //! `wears::Lead::reset`.
@@ -195,7 +195,7 @@ pub mod switches {
             assert_eq!(parse(r#"{"partner":"kat","seq":1}"#), Some(Turned::default()));
             assert_eq!(parse(r#"{"sw_names":true,"#), None);
             // The menu has the four by the same names.
-            let script = include_str!("../menu/mandys-relove.luau");
+            let script = include_str!("../menu/recast.luau");
             for (_, name) in ALL {
                 assert!(script.contains(&format!("key = \"{name}\"")), "{name}");
             }

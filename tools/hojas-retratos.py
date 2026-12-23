@@ -9,7 +9,7 @@ sheets hold all of them, and the menu loads each sheet once and draws one cell o
 
 Reads  recast/menu/recast-retratos/<id>.jpg (400 x 600, the single portraits)
 Writes recast/menu/recast-retratos/hoja-<n>.jpg and the index between the
-       PORTRAIT_SHEETS markers of recast/menu/mandys-relove.luau.
+       PORTRAIT_SHEETS markers of recast/menu/recast.luau.
 """
 
 import pathlib
@@ -21,7 +21,7 @@ from PIL import Image  # noqa: E402
 
 HERE = pathlib.Path(__file__).resolve().parent.parent
 SRC = HERE / "menu" / "recast-retratos"
-MENU = HERE / "menu" / "mandys-relove.luau"
+MENU = HERE / "menu" / "recast.luau"
 CELL_W, CELL_H = 400, 600
 GAP = 2  # between cells, so a cell never shows its neighbour's edge
 COLS, ROWS = 5, 3

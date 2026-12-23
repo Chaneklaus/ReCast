@@ -2,7 +2,7 @@
 //! runtime (Darner or larp/CNF), finds the game's image in memory, places its hooks ("a lead
 //! wears", `wears`), and reads its settings from `protagonist-swap.ini` (`settings`). This
 //! build (ReCast) offers the story's characters in place of either lead; its menu is VISE's
-//! (`menu/mandys-relove.luau`).
+//! (`menu/recast.luau`).
 //!
 //! Two ways in:
 //! - as `winmm.dll` beside the runtime's exe (both darner.exe and larp.exe import winmm.dll):
@@ -84,6 +84,18 @@ const GAME_SIZE_OF_IMAGE: u32 = 0x0B06_D000;
 /// This DLL's own path, and how it came in.
 pub(crate) static SELF_PATH: OnceLock<PathBuf> = OnceLock::new();
 static mut AS_PROXY: bool = false;
+/// This copy does nothing in this process: another one runs, or Mandy's ReLove is installed.
+static OFF: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// The file of Mandy's ReLove (and of the first ReCast 1.0.0) in the folder of this DLL, if there
+/// is one and it is not this DLL itself. Both mods change the same things of the game.
+fn relove_beside(own: &std::path::Path) -> Option<PathBuf> {
+    const RELOVE: &str = "mandy-love.asi";
+    if own.file_name()?.to_string_lossy().eq_ignore_ascii_case(RELOVE) {
+        return None;
+    }
+    Some(own.with_file_name(RELOVE)).filter(|p| p.is_file())
+}
 
 #[no_mangle]
 pub unsafe extern "system" fn DllMain(module: HMODULE, reason: u32, _reserved: *mut c_void) -> BOOL {
@@ -93,6 +105,7 @@ pub unsafe extern "system" fn DllMain(module: HMODULE, reason: u32, _reserved: *
         let as_proxy = path
             .file_name()
             .is_some_and(|n| n.to_string_lossy().eq_ignore_ascii_case("winmm.dll"));
+        let relove = relove_beside(&path);
         let _ = SELF_PATH.set(path);
         AS_PROXY = as_proxy;
         if as_proxy {
@@ -100,12 +113,21 @@ pub unsafe extern "system" fn DllMain(module: HMODULE, reason: u32, _reserved: *
             // functions must be in place now. Windows' winmm.dll needs nothing unusual to load.
             bind_real();
         }
+        if let Some(file) = relove {
+            OFF.store(true, std::sync::atomic::Ordering::Relaxed);
+            log(&format!(
+                "ReCast stays OFF: {} is installed too (Mandy's ReLove, or an older ReCast). Use only one: close the game and take out mandy-love.asi and mandys-relove.luau / mandys-relove-reset.luau, or take out ReCast",
+                file.display()
+            ));
+            return TRUE;
+        }
         // One copy per process: installed twice (winmm.dll and a VISE plugin, say), the second
         // stays off instead of hooking the game a second time.
         let name: Vec<u16> = format!("Local\\MandyLove-{}", GetCurrentProcessId()).encode_utf16().chain([0]).collect();
         let mutex = CreateMutexW(std::ptr::null(), 0, name.as_ptr());
         if !mutex.is_null() && GetLastError() == ERROR_ALREADY_EXISTS {
-            log("another copy of the mod is already running in this game: this one stays off");
+            OFF.store(true, std::sync::atomic::Ordering::Relaxed);
+            log("another copy of the mod, or Mandy's ReLove, is already running in this game: this one stays off");
             return TRUE;
         }
         // The thread starts once the loader lock is released.
@@ -115,7 +137,7 @@ pub unsafe extern "system" fn DllMain(module: HMODULE, reason: u32, _reserved: *
 }
 
 /// VISE plugin entry (VISE C ABI 1.1, sdk/include/vise.h), so that VISE loads this DLL from its
-/// `plugins` folder as `mandy-love.asi` on any runner VISE supports. The mod needs nothing from
+/// `plugins` folder as `recast.asi` on any runner VISE supports. The mod needs nothing from
 /// VISE: DllMain has already started it; this only tells VISE who it is and to keep it loaded.
 #[repr(C)]
 pub struct ViseStrView {
@@ -163,10 +185,13 @@ pub unsafe extern "C" fn vise_plugin_init(host: *const c_void, info: *mut VisePl
         size: std::mem::size_of::<VisePluginInfo>() as u32,
         abi_major: 1,
         abi_minor: 1,
-        name: view("mandy-love"),
+        name: view("recast"),
         version: view(VERSION),
         author: view("Cosatal, from Sweet-Victory's Protagonist Swap Mod"),
     };
+    if OFF.load(std::sync::atomic::Ordering::Relaxed) {
+        return 0; // VISE_OK, without asking to be called: this copy does nothing.
+    }
     log("loaded by VISE as a plugin");
     let host = host as *const ViseHost;
     if !host.is_null() && (*host).abi_major == 1 && (*host).size as usize >= std::mem::size_of::<ViseHost>() {
@@ -513,5 +538,22 @@ mod tests {
         assert_eq!(header_of(&bad), None);
         assert_eq!(header_of(&[0u8; 0x400]), None);
         assert_eq!(header_of(b"MZ"), None);
+    }
+}
+
+#[cfg(test)]
+mod beside {
+    #[test]
+    fn relove_is_seen_beside_recast_only() {
+        let dir = std::env::temp_dir().join(format!("recast-beside-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let own = dir.join("recast.asi");
+        let other = dir.join("mandy-love.asi");
+        assert_eq!(super::relove_beside(&own), None);
+        std::fs::write(&other, b"x").unwrap();
+        assert_eq!(super::relove_beside(&own), Some(other.clone()));
+        // Kept under the old name, it is not its own neighbour.
+        assert_eq!(super::relove_beside(&other), None);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

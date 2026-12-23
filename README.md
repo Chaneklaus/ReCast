@@ -69,10 +69,12 @@ Only one computer: the Xbox version 1.0.2.1, vodka and VISE 0.4.0, with an NVIDI
 
 Back up your saves first. It takes the place of Mandy's ReLove: do not use both at once, so take that one's files out before. Then copy into the folder of VODKA:
 
-- `mod/mandy-love.asi` into `plugins`.
-- `menu/mandys-relove.luau` and the whole folder `menu/recast-retratos` into `scripts`.
+- `mod/recast.asi` into `plugins`.
+- `menu/recast.luau` and the whole folder `menu/recast-retratos` into `scripts`.
 
 In the zip of the release they are already in `plugins` and `scripts`.
+
+If you have Mandy's ReLove, or a ReCast downloaded when its files still had the old names, delete these first: `plugins/mandy-love.asi`, `scripts/mandys-relove.luau` and `scripts/mandys-relove-reset.luau`. While `mandy-love.asi` is there, ReCast stays off and says so in `protagonist-swap.log`.
 
 `menu/mandys-relove-reset.luau` is not needed: it is the page of Mandy's ReLove, kept here for the tests of the code.
 
@@ -90,7 +92,7 @@ Do not just delete the file: your save has the character's body in it, and witho
 
 ## Build
 
-`cargo build --release --locked` (Rust; with the GNU toolchain, MinGW-w64 in the PATH). Rename `target/release/protagonist_swap.dll` to `mandy-love.asi`.
+`cargo build --release --locked` (Rust; with the GNU toolchain, MinGW-w64 in the PATH). Rename `target/release/protagonist_swap.dll` to `recast.asi`.
 
 ## Licence and credits
 

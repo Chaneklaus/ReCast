@@ -336,7 +336,7 @@ pub mod tests {
         let e = &b[16 + 6 * ENTRY..];
         assert_eq!((e[0], &e[FILE..FILE + 14], &e[NAME..NAME + 23]), (3, &b"fotos/ali.png\0"[..], &b"recast_photo_lucia_ali\0"[..]));
         // The script reads the same places.
-        let menu = include_str!("../menu/mandys-relove.luau");
+        let menu = include_str!("../menu/recast.luau");
         for needed in [format!("0x{AT:012X}, {})", b.len()), format!("buffer.readu32(b, 4), {MOST})"), format!("16 + (i - 1) * {ENTRY}"), format!("text(at + {FILE}, {})", NAME - FILE), format!("text(at + {NAME}, {})", ENTRY - NAME)] {
             assert!(menu.contains(&needed), "{needed}");
         }

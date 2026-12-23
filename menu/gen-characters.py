@@ -1,4 +1,4 @@
-"""Writes the CHARACTERS block of mandys-relove.luau from the mod's list of offered characters.
+"""Writes the CHARACTERS block of recast.luau from the mod's list of offered characters.
 
     python -I gen-characters.py <characters.tsv> [pictures.tsv]
 
@@ -11,7 +11,7 @@ import re
 import sys
 
 here = pathlib.Path(__file__).resolve().parent
-menu = here / "mandys-relove.luau"
+menu = here / "recast.luau"
 
 
 def lua(s: str) -> str:

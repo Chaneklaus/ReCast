@@ -476,7 +476,7 @@ pub fn swap_places() -> bool {
 }
 
 const HEAD: &str = "\
-; The Protagonist Swap mod, Mandy's ReLove. Its menu (F3 in the game) writes here too. Read again every second while the game runs: edit, save, it applies.
+; ReCast, from the Protagonist Swap mod. Its menu (F3 in the game) writes here too. Read again every second while the game runs: edit, save, it applies.
 ; mod: on, or off (both leads as the game has them; set off, save and load once before removing the mod).
 ; lucia: mandy, vicki, valentina, andrea, nicole, petra, kat, roxy, baeluxe, selina, any other story character's id (as the menu names it), or lucia (herself), applied at the next load.   lucia_look: Mandy's outfit, from 0 (she has 9).
 ; wardrobe: off (always the look above) or on (the game's wardrobe, barber and shops on Mandy).
