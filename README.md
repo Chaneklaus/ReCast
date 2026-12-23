@@ -67,6 +67,8 @@ Back up your saves first. It takes the place of Mandy's ReLove: do not use both 
 - `mod/mandy-love.asi` into `plugins`.
 - `menu/mandys-relove.luau` and the whole folder `menu/recast-retratos` into `scripts`.
 
+In the zip of the release they are already in `plugins` and `scripts`.
+
 `menu/mandys-relove-reset.luau` is not needed: it is the page of Mandy's ReLove, kept here for the tests of the code.
 
 The menu opens with F3. The settings are in `protagonist-swap.ini`, written beside the mod on the first run.
