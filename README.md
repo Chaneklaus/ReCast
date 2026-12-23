@@ -1,3 +1,5 @@
+![ReCast](docs/recast-logo.png)
+
 # ReCast
 
 A story-friendly GTA VI mod: play the story as any of its characters. One of 84 women takes Lucia's place and one of 224 men takes Jason's, each picked in the mod's menu and dressed for each scene.
