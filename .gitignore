@@ -1,0 +1,8 @@
+target/
+*.dll
+*.log
+*.ini
+*.asi
+!mod/mandy-love.asi
+__pycache__/
+salida/
