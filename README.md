@@ -39,16 +39,6 @@ Lucia's place and Jason's are apart: what is picked, reset or trained for one ch
 
 If you own any of the material and have a concern, please open an issue.
 
-## What changed from Mandy Love
-
-- Lucia is built from Mandy's model (`lucia_body = theirs`, on by default). `own` goes back to Lucia's model in Mandy's look. It applies at the next load.
-- Outfits put on by cutscenes are looked up under Lucia's model. With Mandy's model the game did not find them and dropped the change.
-- An outfit the game has already prepared correctly is left as it is. Where one has to be changed, it is made ahead of the scene when possible, so the one before does not show.
-- Copies made for scenes wear what Lucia wears at that moment.
-- Lucia's skin and hair are never left on Mandy. Mandy's own clothes are not mixed into Lucia's outfits.
-- Builds with MinGW as well as MSVC.
-- Removed: the key that took her clothes off, and code for other characters and for patching outfit data in memory, which this build did not use. The mod no longer reads the keyboard.
-
 ## Tested with
 
 Only one computer: the Xbox version 1.0.2.1, vodka and VISE 0.4.0, with an NVIDIA card. On any other game version the mod finds that the code differs and stays off.
@@ -99,9 +89,7 @@ Do not just delete the file: your save has the character's body in it, and witho
 GPL-3.0-or-later, see `LICENSE`. You may use, change and share it, with the source and these credits kept.
 
 - [Protagonist Swap Mod](https://github.com/Sweet-Victory/protagonist-swap-mod) by Sweet-Victory: the mod this is based on.
-- [Mandy Love](https://github.com/Cosatal/Mandy-love) by Cosatal: the Mandy-only version.
 - **KLVS and Z-ROX**: the item tables in `src/zrox.rs`, see `NOTICE-Z-ROX.md`.
 - [Modmee Character Editor](https://github.com/Modmee/modmee-character-editor): the way clothes are put on another character.
-- Mandy Total Conversion Overhaul by fxceless: the names of most clothing slots and the way to look them up, in `src/slots.rs`.
 - Darner (TrustNo1 and contributors): the hooks in `src/hook.rs`.
 - Menyoo DX12 (joeplenty): the character keys.
