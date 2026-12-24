@@ -16,7 +16,7 @@ It grew out of Mandy's ReLove, the same mod for Mandy alone.
 
 ## Open the menu
 
-**Press F3 on the keyboard, or hold LB and press left on the D-pad on a controller.** The same closes it. The game stays paused while it is open.
+**Press F3 on the keyboard, or hold LB and press left on the D-pad on a controller.** The same closes it. The game slows down almost to a stop while it is open.
 
 | | Keyboard | Controller |
 |---|---|---|
@@ -55,7 +55,7 @@ If you own any of the material and have a concern, please open an issue.
 
 ## Tested with
 
-Only one computer: the Xbox version 1.0.2.1, vodka and VISE 0.4.0, with an NVIDIA card. On any other game version the mod finds that the code differs and stays off.
+Only one computer: the Xbox version 1.0.2.1, vodka and VISE 0.4.0 (the current menu, with VISE 0.9.10), with an NVIDIA card. On any other game version the mod finds that the code differs and stays off.
 
 ## Known limits
 

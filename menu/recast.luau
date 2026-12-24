@@ -1919,6 +1919,48 @@ end
 -- (what goes past the limit is left out).
 local Input = UI.input
 
+-- The kit reads each button from the keyboard, from the pad and from the game's controls. While the game goes on behind
+-- the menu (slow_game), the runner's mapper turns keys into pad buttons there: Q was "tab left" for the kit and RB,
+-- "tab right", for the game, and nothing moved; E was a tab and the D-pad too; W, A, S and D were the stick. So while a
+-- key is down, and a moment after, only the menu's own keys act; what else came with a key counts once it is let go.
+local keys: any = { all = { 0x08, 0x09, 0x0D, 0x10, 0x11, 0x12, 0x14, 0x20, 0x25, 0x26, 0x27, 0x28 }, last = -math.huge, from_key = {},
+    own = { up = 0x26, down = 0x28, left = 0x25, right = 0x27, accept = 0x0D, back = 0x08, alt = 0x20, extra = 0x46,
+        tab_left = 0x51, tab_right = 0x45 } }
+for code = 0x30, 0x5A do
+    if code <= 0x39 or code >= 0x41 then -- the digits and the letters
+        table.insert(keys.all, code)
+    end
+end
+function keys.is_down(code: number): boolean
+    local ok, down = pcall((vise :: any).input.is_down, code)
+    return ok and down == true
+end
+local kit_poll = Input.poll
+Input.poll = function(dt: number)
+    local state = Input.state
+    kit_poll(dt)
+    for _, code in ipairs(keys.all) do
+        if keys.is_down(code) then
+            keys.last = Draw.state.time
+            break
+        end
+    end
+    local by_key = Draw.state.time - keys.last < 0.15
+    for action, own in pairs(keys.own) do
+        if state.held[action] == nil then
+            keys.from_key[action] = nil -- let go
+        elseif keys.is_down(own) then
+            keys.from_key[action] = nil
+        elseif keys.from_key[action] or (by_key and state.pressed[action]) then
+            keys.from_key[action] = true
+            state.held[action], state.next_repeat[action], state.pressed[action] = nil, nil, nil
+        end
+    end
+    if by_key then
+        state.device = "keyboard"
+    end
+end
+
 local function rgba(r: number, g: number, b: number, a: number?): { number }
     return { r, g, b, a or 1 }
 end
@@ -2470,29 +2512,33 @@ if vise.on_unload ~= nil then
     end)
 end
 
--- The game is paused while the menu is open (2026-12-18): MISC::SET_GAME_PAUSED on opening,
--- off again on closing and whenever the script stops, so the game is never left paused.
-local paused_by_menu = false
-local pause_failed = false
-local function pause_game(on: boolean)
-    if paused_by_menu == on then
+-- The game all but stands still while the menu is open: a hundredth of its speed, and its own again on closing and
+-- whenever the script stops. Never the game's own pause (MISC::SET_GAME_PAUSED): paused, the game counts no frames,
+-- and VISE 0.6 and later (and ViceHook, which runs these scripts too) run a script once for each frame counted. The
+-- menu was then never drawn, nor could it take the pause off: the game stayed frozen (2026-12-24). Slowed, it counts
+-- them all. Never 0 either: the game locks its time scale at it. (vise.version() is no help: it says 0.2.0 in all.)
+local slowed_by_menu = false
+local slow_failed = false
+local function slow_game(on: boolean)
+    if slowed_by_menu == on then
         return
     end
     local n = (vise :: any).native
     if type(n) ~= "table" or not n.available() then
         return
     end
-    local ok, err = pcall(n.call, "MISC::SET_GAME_PAUSED", "b->", on)
+    local ok, err = pcall(n.call, "MISC::SET_TIME_SCALE", "f32->", if on then 0.01 else 1.0)
     if ok then
-        paused_by_menu = on
-    elseif not pause_failed then
-        pause_failed = true
-        vise.log("recast: MISC::SET_GAME_PAUSED failed: " .. tostring(err))
+        slowed_by_menu = on
+        vise.log(if on then "recast: menu open, the game slowed" else "recast: menu closed, the game at its speed again")
+    elseif not slow_failed then
+        slow_failed = true
+        vise.log("recast: the game could not be slowed: " .. tostring(err))
     end
 end
 if vise.on_unload ~= nil then
     pcall(vise.on_unload, function()
-        pause_game(false)
+        slow_game(false)
     end)
 end
 
@@ -2501,20 +2547,11 @@ vise.on_tick(function(dt: number?)
     if UI.is_open(page) then
         read_switches()
     end
-    if paused_by_menu then
-        -- Paused, the game counts no frames, and the kit draws nothing in a tick whose frame it has drawn already:
-        -- the menu was seen for a moment and went away. With no frame noted it draws in every tick.
-        Draw.state.frame = -1
-        -- Nor may the time stand still for the menu (a held key goes on through the list by it).
-        if dt == nil or dt < 0.001 then
-            dt = 1 / 40
-        end
-    end
     if UI.is_open(page) then
         art.tick()
     end
     UI.tick(dt)
-    pause_game(UI.is_open(page))
+    slow_game(UI.is_open(page))
     if UI.is_open(page) and page_on_top and Input.pressed("extra") then
         Input.consume("extra")
         local list = page:list()
