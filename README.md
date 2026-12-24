@@ -4,7 +4,7 @@
 
 A story-friendly GTA VI mod: play the story as any of its characters. One of 84 women takes Lucia's place and one of 224 men takes Jason's, each picked in the mod's menu and dressed for each scene.
 
-It grew out of Mandy's ReLove, the same mod for Mandy alone, which is based on [Mandy Love](https://github.com/Cosatal/Mandy-love) by Cosatal.
+It grew out of Mandy's ReLove, the same mod for Mandy alone.
 
 ## Read this first
 
