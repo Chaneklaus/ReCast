@@ -14,6 +14,21 @@ It grew out of Mandy's ReLove, the same mod for Mandy alone.
 - Expect things that look wrong on some characters, and maybe a crash. **Back up your saves before you try it.**
 - If something fails, please open an issue with the character's name, what you were doing, a screenshot and the file `protagonist-swap.log`, which is beside the mod.
 
+## Open the menu
+
+**Press F3 on the keyboard, or hold LB and press left on the D-pad on a controller.** The same closes it. The game stays paused while it is open.
+
+| | Keyboard | Controller |
+|---|---|---|
+| Open or close the menu | F3 | LB + D-pad left |
+| Browse | Up / Down | D-pad up / down |
+| Confirm | Enter | A |
+| Change tab | Q / E | LB / RB |
+| Favorite | F | Y |
+| Back | Backspace | B |
+
+After you pick a character, save your game and load it again to see the change.
+
 ## What everyone has
 
 - Their own face, body, facial animation and way of walking. The voice is still Lucia's or Jason's: the mod does not change any audio.
@@ -67,7 +82,7 @@ If you have Mandy's ReLove, or a ReCast downloaded when its files still had the 
 
 `menu/mandys-relove-reset.luau` is not needed: it is the page of Mandy's ReLove, kept here for the tests of the code.
 
-The menu opens with F3. The settings are in `protagonist-swap.ini`, written beside the mod on the first run.
+The menu opens with F3, or LB + D-pad left. The settings are in `protagonist-swap.ini`, written beside the mod on the first run.
 
 ## Removing the mod
 
