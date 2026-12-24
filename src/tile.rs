@@ -49,7 +49,9 @@ const FREE_STOP_BYTES: [u8; 6] = [0xCC, 0xE9, 0x6B, 0xFF, 0xFF, 0xFF];
 /// (`frees`), and how the page's switches are: 4, with 1 when `names` is on, 2 when `map_letter` is, 8
 /// when `fitness` is and 16 when `anim_own` is (0: not said yet). At +20: 64, with 1 to
 /// 16 for the switches of the animations (`anim::step`), 32 for the gestures
-/// and 128 for the special walks; at +24 the walk chosen (0: auto), at +28 the one in use (0: none yet). From
+/// and 128 for the special walks; at +24 the walk chosen (0: auto), at +28 the one in use (0: none yet). At
+/// +32 and +64 the ids of who is chosen for Lucia and for Jason, at +96 the menu's count they are from, and
+/// at +100 1 once they are said (`chosen`). From
 /// +0x200 on, the pictures of ours the menu's script is to load (`ours`).
 pub const PAGE: usize = 0x4d52_4c00_0000;
 const MARK: u32 = 0x5944_4e4d;
@@ -142,6 +144,24 @@ pub fn switches(names: bool, map_letter: bool, fitness: bool, anim_own: bool) {
     }
 }
 
+/// Who is chosen for Lucia and for Jason (`settings::resets`), and the menu's count taken last: the menu shows
+/// it also when it never chose (Mandy's ReLove's settings file) or the file was changed by hand.
+pub fn chosen(ids: [&str; 2], seq: u64) {
+    if BOARD.load(Relaxed) == 0 {
+        return;
+    }
+    for (i, id) in ids.iter().enumerate() {
+        let mut text = [0u8; WHO];
+        // Always a zero at the end; every id is shorter (a test looks).
+        let n = id.len().min(WHO - 1);
+        text[..n].copy_from_slice(&id.as_bytes()[..n]);
+        write(PAGE + 32 + i * WHO, &text);
+    }
+    write(PAGE + 96, &(seq as u32).to_le_bytes());
+    write(PAGE + 100, &1u32.to_le_bytes());
+}
+const WHO: usize = 32;
+
 /// What the script of the menu is to read in the page at `at` (`ours`); false when there is no page.
 pub fn write(at: usize, bytes: &[u8]) -> bool {
     let board = BOARD.load(Relaxed);
@@ -229,6 +249,24 @@ mod tests {
         // The special walks have their own bit.
         anim_board(64 | 128 | 2, 1, 1);
         assert_eq!(mem::u32(PAGE + 20), Some(194));
+        // Who is chosen: nothing until said, then each id with a zero after it, and the count.
+        assert_eq!(mem::u32(PAGE + 100), Some(0));
+        let who = |i: usize| {
+            let mut b = [0u8; WHO];
+            assert!(mem::bytes(PAGE + 32 + i * WHO, &mut b) && b[WHO - 1] == 0);
+            String::from_utf8(b.split(|c| *c == 0).next().unwrap().to_vec()).unwrap()
+        };
+        for lead in 0..2 {
+            for c in crate::settings::roster(lead) {
+                assert!(c.id.len() < WHO && c.id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_'), "{}", c.id);
+                chosen(if lead == 0 { [c.id, "jason"] } else { ["lucia", c.id] }, 0x1_0000_0007);
+                assert_eq!(who(lead), c.id);
+            }
+        }
+        chosen(["mandy", "cal"], 3);
+        assert_eq!((who(0).as_str(), who(1).as_str(), mem::u32(PAGE + 96), mem::u32(PAGE + 100)), ("mandy", "cal", Some(3), Some(1)));
+        // The rest of the page as it was.
+        assert_eq!((read()[4], mem::u32(PAGE + 28), mem::u32(PAGE + 0x200)), (Some(6), Some(1), Some(0)));
         // The script has the same address and mark, and no picture any more.
         let script = include_str!("../menu/mandys-relove-reset.luau");
         for needed in [format!("0x{PAGE:012X}"), format!("0x{MARK:08X}")] {

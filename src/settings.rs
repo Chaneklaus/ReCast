@@ -739,6 +739,7 @@ pub fn resets() {
         turn(which, on);
     }
     crate::tile::switches(names(), map_letter(), fitness(), anim_own());
+    crate::tile::chosen([wanted(0).id, wanted(1).id], MENU_SEQ.load(Relaxed));
     if asked.any() {
         let done = asked.able(!restore(), mandy(0));
         let what = match (asked.hair, asked.outfit) {

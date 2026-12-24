@@ -718,8 +718,50 @@ local function count(key: string): number
     return if type(v) == "number" then v else 0
 end
 
+-- What the mod says in its page of memory (tile.rs): "MNDY"; at +12, 1 once a picture can be given back
+-- without closing the game; at +16 its switches (4: said, then a bit for each); at +32 and +64 who is chosen
+-- for Lucia and for Jason, at +96 the count (`seq`) that is from, at +100 1 once it is said.
+local mod_said: any = { safe = false, who = {}, seq = 0 }
+function mod_said.read(): any
+    local ok, b = pcall((vise :: any).memory.read, 0x4D524C000000, 104)
+    if not ok or b == nil or buffer.readu32(b, 0) ~= 0x59444E4D then
+        return nil
+    end
+    return b
+end
+-- The game stops at some pictures of VISE's when they are given back, until the mod takes that stop off.
+-- Without its word (no mod, or another build of the game) no portrait is loaded, and none is given back.
+function mod_said.can_free(): boolean
+    if not mod_said.safe then
+        local b = mod_said.read()
+        mod_said.safe = b ~= nil and buffer.readu32(b, 12) == 1
+    end
+    return mod_said.safe
+end
+-- Who the mod has for each lead, read each time the menu opens. It holds when the menu never chose (its own
+-- storage is new and the settings file is not, as after Mandy's ReLove), or when the mod has taken the last
+-- choice (so the file was changed since by hand, if it differs).
+function mod_said.look()
+    mod_said.who = {}
+    local b = mod_said.read()
+    if b == nil or buffer.readu32(b, 100) ~= 1 then
+        return
+    end
+    mod_said.seq = buffer.readu32(b, 96)
+    for i, lead in ipairs({ LUCIA, JASON }) do
+        local id = string.match(buffer.readstring(b, 32 * i, 32), "^[%w_]+")
+        if id ~= nil and (id == lead.self_id or BY_ID[id] ~= nil)
+            and (vise.storage.get(lead.key) == nil or mod_said.seq == count("seq")) then
+            mod_said.who[lead] = id
+        end
+    end
+end
+
 -- The id chosen for a lead: the lead's own when nothing (or no longer offered) is chosen.
 local function chosen(lead: any): string
+    if mod_said.who[lead] ~= nil then
+        return mod_said.who[lead]
+    end
     local v = vise.storage.get(lead.key)
     if type(v) == "string" and (v == lead.self_id or BY_ID[v] ~= nil) then
         return v
@@ -922,11 +964,11 @@ end
 -- does each press once, for that lead only.
 local RESETS: { [string]: any } = {
     hair = { title = "Reset Hair", what = "hair",
-        body = "Gives a character their own hairstyle, hair colour and brows back, and the beard too in Jason's place, in place of the salon's, the barber's, the mirror's or the story's. A new choice there goes on them again." },
+        body = "Puts back their own hairstyle, hair colour, brows and beard. A new one goes on as usual." },
     makeup = { title = "Reset Make-up", what = "make-up",
-        body = "Gives a character their own make-up back, lipstick, eyeshadow, blush and lashes too, in place of the salon's or the mirror's. A new choice there goes on them again." },
+        body = "Puts back their own make-up. A new one goes on as usual." },
     outfit = { title = "Reset Outfit", what = "outfit",
-        body = "Gives a character their own outfit back, the one they wear as themselves, and keeps the hair and make-up they have now. New clothes from the wardrobe, a shop or the story go on them again." },
+        body = "Puts back their own outfit; hair and make-up stay. New clothes go on as usual." },
 }
 local RESET_KINDS = { "hair", "makeup", "outfit" }
 
@@ -952,10 +994,9 @@ local function reset_who(): string
     if #leads == 0 then
         return "Nobody to reset: Lucia and Jason are on Default."
     elseif #leads == 1 then
-        local other = if leads[1] == LUCIA then JASON else LUCIA
-        return "For " .. in_place(leads[1]) .. ". " .. other.tab .. " is on Default, with nothing to reset."
+        return "For " .. in_place(leads[1]) .. "."
     end
-    return "You choose who: " .. in_place(leads[1]) .. " or " .. in_place(leads[2]) .. "."
+    return "For " .. in_place(leads[1]) .. " or " .. in_place(leads[2]) .. "."
 end
 
 reset_texts = function()
@@ -1000,38 +1041,18 @@ local function reset(kind: string)
     end, { back = "Cancel" })
 end
 
--- What the mod says in its page of memory (tile.rs): "MNDY"; at +12, 1 once a picture can be given back
--- without closing the game; at +16 its switches (4: said, then a bit for each).
-local mod_said: any = { safe = false }
-function mod_said.read(): any
-    local ok, b = pcall((vise :: any).memory.read, 0x4D524C000000, 32)
-    if not ok or b == nil or buffer.readu32(b, 0) ~= 0x59444E4D then
-        return nil
-    end
-    return b
-end
--- The game stops at some pictures of VISE's when they are given back, until the mod takes that stop off.
--- Without its word (no mod, or another build of the game) no portrait is loaded, and none is given back.
-function mod_said.can_free(): boolean
-    if not mod_said.safe then
-        local b = mod_said.read()
-        mod_said.safe = b ~= nil and buffer.readu32(b, 12) == 1
-    end
-    return mod_said.safe
-end
-
 -- The switches (trial 11). A press keeps what it is turned to ("sw_names") and then one more in its count
 -- ("sw_names_n"); the mod reads both every second and writes its settings file. `left`: frames in which
 -- what was just pressed is shown, until the mod says the same.
 local SWITCHES: { any } = {
     { key = "fitness", bit = 8, label = "Training Shows",
-        desc = "On: the game's exercise, Lucia's and Jason's, shows on the body of whoever plays them. Off: their body stays as it is." },
+        desc = "On: Lucia's and Jason's exercise shows on whoever plays them. Off: their body stays as it is." },
     { key = "anim_own", bit = 16, label = "Own Animations",
-        desc = "On: whoever plays Lucia or Jason stands, walks and runs with their own animations, for the characters the mod has them for. Off: they move as Lucia and Jason." },
+        desc = "On: characters with animations of their own stand, walk and run with them. Off: they move as Lucia and Jason." },
     { key = "map_letter", bit = 2, label = "Map Letter",
         desc = "On: the map shows the letter of the character you play as in place of Lucia's L or Jason's J. Off: L and J stay." },
     { key = "names", bit = 1, label = "Swap Names",
-        desc = "On: the character you play as and Lucia or Jason change names in the game's texts and prompts. Off: the game's own names; only the looks change." },
+        desc = "On: the game's texts use the name of the character you play as. Off: they say Lucia and Jason." },
 }
 
 local function turn(s: any)
@@ -1099,9 +1120,12 @@ pick = function(lead: any, id: string): boolean
             else "Jason is " .. name_of(JASON, his) .. ": choose someone else for Jason first.")
         return false
     end
+    -- Both leads are kept: the mod takes the two together.
+    vise.storage.set(other.key, chosen(other))
     vise.storage.set(lead.key, id)
-    -- The mod takes the choice when `seq` changes, so it goes last.
-    vise.storage.set("seq", count("seq") + 1)
+    mod_said.who = {}
+    -- The mod takes the choice when `seq` changes, so it goes last; never a count it has taken before.
+    vise.storage.set("seq", math.max(count("seq"), mod_said.seq) + 1)
     show(lead)
     reset_texts()
     UI.notify(lead.tab .. ": " .. name_of(lead, id) .. ". Save your game and load it again.")
@@ -1111,6 +1135,7 @@ end
 page = UI.page({
     title = "ReCast",
     on_open = function()
+        mod_said.look()
         for _, lead in ipairs(LEADS) do
             when_opened[lead] = chosen(lead)
             show(lead)
@@ -1554,9 +1579,13 @@ end
 -- those still to be freed, and the menu's leave room for the mod's.
 local PICTURES_MOST = 14
 local ours: any = { change = -1, wanted = {}, order = {}, held = {}, failed = {}, wait = 0 }
+-- The menu's picture of the buttons counts too (set below, with it).
+function ours.menu_has(): number
+    return 0
+end
 -- How many are in the game now, and with `coming`, those the mod still waits for too.
 function ours.places(coming: boolean): number
-    local n = #held + #pending
+    local n = #held + #pending + ours.menu_has()
     for _ in pairs(ours.held) do
         n += 1
     end
@@ -1669,6 +1698,115 @@ function ours.tick()
     end
 end
 
+-- The buttons, as the game shows them: all in one picture (recast-retratos/buttons.png, 512 x 256): the game's own icons
+-- of the Xbox controller, the magnifier of its phone and, as this version of the game has none, keys drawn in the same
+-- style. The kit has the game's icons only through game_atlas, which is off here; without the picture it draws its
+-- own. Held as a portrait is: from when the menu opens till it shuts, a save loads or the script stops.
+local art: any = {
+    pic = nil, seen = 0, wait = 0, failed = false,
+    unit = 56, -- how high a round button is in the picture
+    at = {
+        btn_a = { 2, 2, 56, 56 },
+        btn_b = { 62, 2, 56, 56 },
+        btn_x = { 122, 2, 56, 56 },
+        btn_y = { 182, 2, 56, 56 },
+        btn_dpad = { 242, 2, 57, 57 },
+        btn_dpad_ud = { 303, 2, 56, 57 },
+        btn_dpad_lr = { 363, 2, 57, 57 },
+        btn_lb = { 424, 2, 56, 34 },
+        btn_rb = { 2, 63, 56, 34 },
+        btn_lt = { 62, 63, 54, 57 },
+        btn_rt = { 120, 63, 54, 56 },
+        btn_ls = { 178, 63, 56, 56 },
+        btn_rs = { 238, 63, 56, 56 },
+        btn_menu = { 298, 63, 56, 56 },
+        btn_view = { 358, 63, 56, 56 },
+        ["↑"] = { 418, 63, 56, 56 },
+        ["↓"] = { 2, 124, 56, 56 },
+        Q = { 62, 124, 56, 56 },
+        E = { 122, 124, 56, 56 },
+        F = { 182, 124, 56, 56 },
+        Enter = { 242, 124, 112, 56 },
+        Backspace = { 2, 185, 193, 56 },
+        search = { 199, 185, 64, 64 },
+    },
+}
+function art.let_go()
+    if art.pic ~= nil then
+        release_portrait({ id = "buttons", pic = art.pic, seen = art.seen })
+        art.pic = nil
+    end
+end
+-- Once a tick with the menu open, before it is drawn.
+function art.tick()
+    if art.pic ~= nil or art.failed or game_loading or not mod_said.can_free() then
+        return
+    end
+    for i, h in ipairs(pending) do
+        if h.id == "buttons" then -- not freed yet: taken back
+            table.remove(pending, i)
+            art.pic, art.seen = h.pic, tick_no
+            return
+        end
+    end
+    if art.wait > 0 then
+        art.wait -= 1
+        return
+    end
+    local g = (vise :: any).gameui
+    if type(g) ~= "table" or type(g.picture_load) ~= "function" or ours.places(true) >= PICTURES_MOST then
+        return
+    end
+    local name = "recast_buttons_" .. SESSION
+    local ok, key, why = pcall(g.picture_load, PORTRAIT_DIR .. "buttons.png", name)
+    if ok and type(key) == "string" then
+        art.pic, art.seen = { key = key, name = name }, tick_no
+        vise.log("recast: buttons loaded")
+        return
+    end
+    local reason = tostring(if ok then why else key)
+    if reason == "out_of_memory" then
+        art.wait = 30 -- the slots are full: try again in about a second
+    else
+        art.failed = true
+    end
+    vise.log("recast: buttons not loaded: " .. reason)
+end
+-- How wide and high one is where a round button is `h` high (nil: not in the picture, or it is not loaded).
+function art.size(name: string, h: number): (number?, number?)
+    local r = art.at[name]
+    if art.pic == nil or r == nil then
+        return nil, nil
+    end
+    return r[3] * h / art.unit, r[4] * h / art.unit
+end
+function art.draw(name: string, x: number, y: number, w: number, h: number, c: { number }?)
+    local r = art.at[name]
+    art.seen = tick_no
+    Draw.image(art.pic, x, y, w, h, c, { r[1] / 512, r[2] / 256, (r[1] + r[3]) / 512, (r[2] + r[4]) / 256 })
+end
+function ours.menu_has(): number
+    return if art.pic ~= nil then 1 else 0
+end
+-- The kit's own screens (the keyboard of the search, the questions) ask for their buttons here too.
+pcall(function()
+    local kit_icon, kit_size = Draw.icon, Draw.button_size
+    Draw.icon = function(name: string, x: number, y: number, w: number, h: number, c: any, part: any): boolean
+        if part == nil and art.size(name, h) ~= nil then
+            art.draw(name, x, y, w, h, c)
+            return true
+        end
+        return kit_icon(name, x, y, w, h, c, part)
+    end
+    Draw.button_size = function(name: string, h: number): (number, number)
+        local w, high = art.size(name, h)
+        if w ~= nil and high ~= nil then
+            return w, high
+        end
+        return kit_size(name, h)
+    end
+end)
+
 local mem_logged = {}
 local function portrait(id: string): any
     for i, h in ipairs(held) do
@@ -1777,8 +1915,8 @@ end
 -- (name, portrait, what A does); the buttons along the foot. The kit still moves the highlight,
 -- changes tab and reads the buttons: only the drawing is the menu's own. Sizes in the kit's UI units
 -- (1080 high), from the design's 1265 x 776. Every piece is one of the game's sprites, about 360 a
--- frame for every script together: only the rows in view are drawn, and the foot last (what goes past
--- the limit is left out).
+-- frame for every script together: only the rows in view are drawn, and the words on the right last
+-- (what goes past the limit is left out).
 local Input = UI.input
 
 local function rgba(r: number, g: number, b: number, a: number?): { number }
@@ -1826,7 +1964,7 @@ local SZ = {
     name_cap = 44, status_cap = 14, rule_solid = 75, rule_thick = 5.5,
     body_cap = 15, body_pitch = 27, note_cap = 12.5, note_pitch = 22, button_h = 50, wrap = 600,
     under_portrait = 186, -- kept under the portrait for the words and the button
-    foot_cap = 12.5, key_h = 26, key_cap = 11, pad_button = 28,
+    foot_cap = 12.5, key_h = 30, key_cap = 11, pad_button = 30,
 }
 
 -- Text placed by the top of its capitals. Returns its width and height.
@@ -1871,21 +2009,30 @@ local function on_pad(): boolean
 end
 
 local function keycap_w(word: string): number
+    local w = art.size(word, SZ.key_h)
+    if w ~= nil then
+        return w
+    end
     return math.max(SZ.key_h, width_of(word, SZ.key_cap, "bold") + 14)
 end
 
--- A key as the foot shows it: its name in a light box. Returns its width.
+-- A key: its picture, or its name in a light box. Returns its width.
 local function keycap(word: string, x: number, mid: number, box: { number }?, ink: { number }?): number
     local w = keycap_w(word)
+    if art.size(word, SZ.key_h) ~= nil then
+        art.draw(word, x, mid - SZ.key_h / 2, w, SZ.key_h)
+        return w
+    end
     Draw.rect(x, mid - SZ.key_h / 2, w, SZ.key_h, box or PAL.key)
     write(word, x + w / 2, mid - SZ.key_cap / 2, SZ.key_cap, "bold", ink or PAL.white, "center")
     return w
 end
 
--- A controller button (the kit's drawn disc). Returns its width.
+-- A controller button where a round one is `size` high. Returns its width.
 local function pad_button(name: string, x: number, mid: number, size: number): number
-    Draw.icon(name, x, mid - size / 2, size, size)
-    return size
+    local w, h = Draw.button_size(name, size)
+    Draw.icon(name, x, mid - h / 2, w, h)
+    return w
 end
 
 local function design_backdrop(W: number, H: number)
@@ -1971,11 +2118,15 @@ local function design_search(q: string, x: number, y: number, w: number, h: numb
     Draw.rect(x, y, w, h, if on then PAL.field_on else PAL.field)
     Draw.frame(x, y, w, h, if on then 2 else 1.3, if on then PAL.pink else PAL.field_edge)
     local mid = y + h / 2
-    -- a magnifier: a ring and its handle
-    local r = 9
-    local cx, cy = x + 28, mid - 2
-    Draw.shape("ring", cx - r, cy - r, r * 2, r * 2, PAL.field_text)
-    Draw.line(cx + r * 0.7, cy + r * 0.7, cx + r * 1.45, cy + r * 1.45, 2.6, PAL.field_text)
+    if art.size("search", 1) ~= nil then
+        local s = 26
+        art.draw("search", x + 17, mid - s / 2, s, s, if on then PAL.white else PAL.field_text)
+    else
+        local r = 9
+        local cx, cy = x + 28, mid - 2
+        Draw.shape("ring", cx - r, cy - r, r * 2, r * 2, PAL.field_text)
+        Draw.line(cx + r * 0.7, cy + r * 0.7, cx + r * 1.45, cy + r * 1.45, 2.6, PAL.field_text)
+    end
     local right = x + w - 16
     if on then
         if on_pad() then
@@ -2139,7 +2290,7 @@ local function design_foot(W: number, H: number)
         x += write(text, x, mid - SZ.foot_cap / 2, SZ.foot_cap, "plain", PAL.foot_text) + 32
     end
     if pad then
-        x += pad_button("btn_dpad", x, mid, SZ.pad_button)
+        x += pad_button("btn_dpad_ud", x, mid, SZ.pad_button)
     else
         x += keycap("↑", x, mid) + 4
         x += keycap("↓", x, mid)
@@ -2147,8 +2298,8 @@ local function design_foot(W: number, H: number)
     word("Browse")
     x += if pad then pad_button("btn_a", x, mid, SZ.pad_button) else keycap(Input.name("accept"), x, mid)
     word("Confirm")
-    x += keycap(if pad then "LB" else Input.name("tab_left"), x, mid) + 4
-    x += keycap(if pad then "RB" else Input.name("tab_right"), x, mid)
+    x += (if pad then pad_button("btn_lb", x, mid, SZ.pad_button) else keycap(Input.name("tab_left"), x, mid)) + 4
+    x += if pad then pad_button("btn_rb", x, mid, SZ.pad_button) else keycap(Input.name("tab_right"), x, mid)
     word("Tabs")
     x += if pad then pad_button("btn_y", x, mid, SZ.pad_button) else keycap(Input.name("extra"), x, mid)
     word("Favorite")
@@ -2165,7 +2316,7 @@ local function lead_of(tab: number): any
     return if tab == 1 then JASON elseif tab == 2 then LUCIA else nil
 end
 
--- The whole page, in the order the sprites matter most (the foot last).
+-- The whole page, in the order the sprites matter most (the words on the right last).
 local function draw_design(self: any, on_top: boolean?)
     local W, H = Draw.width(), Draw.height()
     design_backdrop(W, H)
@@ -2266,6 +2417,9 @@ local function draw_design(self: any, on_top: boolean?)
         Draw.rect(x + w + 12, at, 4, th, PAL.thumb)
     end
 
+    -- Before the words on the right: past the most pieces a frame has, those lose their end and not the buttons.
+    design_foot(W, H)
+
     -- The right side, past a thin upright line.
     local sx = x + w + W * 0.047
     Draw.rect(sx, SZ.head_h + 40, 1.3, foot_top - SZ.head_h - 80, PAL.line)
@@ -2275,7 +2429,6 @@ local function draw_design(self: any, on_top: boolean?)
     else
         design_option(rows[sel], x1, x2, top + 4)
     end
-    design_foot(W, H)
 end
 
 -- Right before the page is drawn: a press moves the highlight and the page is drawn in the same tick.
@@ -2309,6 +2462,7 @@ end
 if vise.on_unload ~= nil then
     pcall(vise.on_unload, function()
         release_portraits()
+        art.let_go()
         ours.all_go()
         flush_releases(0, 0) -- no tick comes after this
         preview_clear()
@@ -2347,6 +2501,18 @@ vise.on_tick(function(dt: number?)
     if UI.is_open(page) then
         read_switches()
     end
+    if paused_by_menu then
+        -- Paused, the game counts no frames, and the kit draws nothing in a tick whose frame it has drawn already:
+        -- the menu was seen for a moment and went away. With no frame noted it draws in every tick.
+        Draw.state.frame = -1
+        -- Nor may the time stand still for the menu (a held key goes on through the list by it).
+        if dt == nil or dt < 0.001 then
+            dt = 1 / 40
+        end
+    end
+    if UI.is_open(page) then
+        art.tick()
+    end
     UI.tick(dt)
     pause_game(UI.is_open(page))
     if UI.is_open(page) and page_on_top and Input.pressed("extra") then
@@ -2366,11 +2532,15 @@ vise.on_tick(function(dt: number?)
         release_portraits() -- the slots back while the menu is shut (freed RELEASE_WAIT ticks later)
         rest_id, rest_frames = nil, 0
     end
+    if not UI.is_open(page) then
+        art.let_go()
+    end
     local ours_wait = if game_loading then LOADING_WAIT else RELEASE_WAIT
     flush_releases(RELEASE_WAIT, ours_wait)
     local now_loading = save_loading()
     if now_loading and not game_loading then
         release_portraits()
+        art.let_go()
         flush_releases(0, ours_wait)
         ours.all_go()
         rest_id, rest_frames = nil, 0
