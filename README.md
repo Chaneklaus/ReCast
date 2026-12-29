@@ -1,7 +1,7 @@
 ![ReCast](docs/recast-logo.png)
 
 
-A story-friendly GTA VI mod: play the story as any of its characters. One of 84 women takes Lucia's place and one of 224 men takes Jason's, each picked in the mod's menu and dressed for each scene. The full list is in [CHARACTERS.md](CHARACTERS.md).
+A story-friendly GTA VI mod: play the story as any of its characters. One of 84 women takes Lucia's place and one of 224 men takes Jason's, each picked in the mod's menu and dressed for each scene. See the full list under [Playable characters](#playable-characters).
 
 It grew out of Mandy's ReLove, which is discontinued. Mandy is one of the characters here.
 
@@ -12,6 +12,69 @@ It grew out of Mandy's ReLove, which is discontinued. Mandy is one of the charac
 | ![Raul and Bae-Luxe](docs/screenshots/raul-baeluxe.jpg) | ![Dre'Quan and Vicki](docs/screenshots/drequan-vicki.jpg) |
 | ![Cal and Kat](docs/screenshots/cal-kat.jpg) | ![Vicki at the motel](docs/screenshots/vicki.jpg) |
 | ![The menu, Jason's tab](docs/screenshots/menu-jason.jpg) | ![The menu, Lucia's tab](docs/screenshots/menu-lucia.jpg) |
+
+## Playable characters
+
+308 in all, with the names they have in the mod's menu. Click to open each list.
+
+<details>
+<summary><b>In Lucia's place: 84 women</b></summary>
+
+| | |
+|---|---|
+| **A** | Ali, Alicia, Andrea, Andy, Annabelle |
+| **B** | Bae-Luxe, Bailey, Bailey Moore, Bianca, Briana |
+| **C** | Cal Sister, Camila Fuentes, Cecilia, Celine, Cellerica Cassie, Cellerica Jenna, Cellerica Lauren, Cellerica Megan, Cellerica Natalie, Cerise, Courtney, Courtney Maypole |
+| **D** | Darianna, Debora, Dorean |
+| **E** | Emelda, Erin Henshaw, Evelyn |
+| **F** | Farmer Wendy, Firewitch |
+| **H** | Hammerlady, Hotelwoman |
+| **I** | Iris, Isabella |
+| **J** | Jacki, Jada Watts, Janet, Janice, Jaylah, Jess, Jordan |
+| **K** | Kat |
+| **L** | Lexy, Linda, Liz Jackson, Lorena, Lori |
+| **M** | Mam, Mandy, Marissa Tercio, Marta, Maryam Ansari, Mia, Missy, Mommy, Monalisa |
+| **N** | Nancy, Nicole |
+| **O** | Out Of Towner |
+| **P** | Party Exassist, Petra, Pricilla |
+| **R** | Raina, Rhonda, Rita, Rosebud, Rosella Gallo, Roxy |
+| **S** | Sam (Billy's Gang), Scarlet Sun, Selina, Shanese, Shirley Baker, Statewide Attorney, Stefanie, Swamp Witch |
+| **T** | Tal Sr |
+| **V** | Valentina, Vanessa, Vicki, Viper |
+| **Y** | Yolanda, Yvonne |
+| **Z** | Zaria |
+
+</details>
+
+<details>
+<summary><b>In Jason's place: 224 men</b></summary>
+
+| | |
+|---|---|
+| **A** | Abe, Abel, Alex, Alvan West, Anchor Bartender, Andre, Andrés, Andrew, Andrew Node, Arnold Rubio, Artim, Aussie |
+| **B** | Bar Aviator1, Bar Aviator2, Bar Aviator4, Bar Dancer, Beau, Beefslap, Beelzebub, Benicio, Bert, Big Mike, Billy, BJ, Bledar, Bones, Boobie, Boobie Driver, Bret Vogel, Brian Bradley, Brian Heder, Buck Wilder, Bud, Buddy Krever, Burim, Bush |
+| **C** | Cal, Cal Brother In Law, Cameron, Carter, Cass, Castro, Catfish, César, Chester, Chester #2, Chuck, Club VIP Guest, Construction Boss, Cordite Brown, Cryptonut, Cullen |
+| **D** | Danny, Dante Fresh, Dardan, Dave, Dealergoon Joe, Dealergoon Milton, Delights Bartender, Delights Bouncer, Delights Club DJ, Dirtycop #1, Dirtycop #2, DJ Pretzel, DJ Sj Manager, DJ TipDollaz, Dobbs, Dodo Steve, Donatello Assistant, Donatello Lambrini, Donnie, Dook, Douche, Doug, Dr Merle, Dr Ray Dangelo, Dr. Bill, Dre'Quan, Dumpster, Dunk, DWNPLY, Dylan Mac |
+| **E** | Ej Billysgang, Elonzo, Emilio, Enrique Romero, Erjon, Ernesto |
+| **F** | Fabi, Fabien Larouche, Facetat, Farmer Ronny, Felipe, Felixtheten, Fire Marshal, Florencio, Floyd, Francisco, Frank, Frankie Delight, Freddie |
+| **G** | Gabriel, Gil Reynolds, Giorgio, Gustavo |
+| **H** | Halifax, Hank, Hector Bookie, Herbert Watson, Hitman, Homeowner, Hotel Bartender |
+| **J** | Jackson Strap, Jalen, Jasir, Jeff, Jeremy, Jeremy #2, Jerry Turner, Jimmy De Santa, Jimmy Speargunguy, Joe Lannuzzi, Joey, Jose Bermudez, Judd, Justin Tipman |
+| **K** | Kai, Kamal, Karim, Kd, Kenny Brewster, Kent Andrews, Kent Paul, Kenton, Kevin Kueh, Kordell, Kyle, Kyle #2 |
+| **L** | Lance The Dancer, Lavaughn, Levi, Liquid Wilson, Little Sal, Lucia's Dad, Lucky The Dancer, Luis |
+| **M** | Maleek Rivers, Mangrove Hunter, Manny, Manuel, Marcel, Marco, Mario The Dancer, Marv, Mattia, Méndez, Merman, Mike Jimenez, Moses Watkins |
+| **N** | Nate, Noah, Nolan Crockett |
+| **O** | Omar |
+| **P** | Papa Audacity, Parole Officer, Percy, Pete, Pete Galecki, Phil Cassidy, Phil Jr, Pisswasser Nein, Pooch, Pool Shark, President Russo |
+| **R** | Randy, Raul, Raymond, Ricky, Ricky (Billy's Gang), Rob Car Salesman, Rocky, Roman Olson, Royce, Rudy, RunThaGauntlet |
+| **S** | Sam the Bookie, Sandy, Santiago, Santiago #2, Santino, Savon, Shane, Skinny, Sparky, Sweat Juicy |
+| **T** | Tal Bu, Tal DJ Bd, Tal DJ Sj, Tal Kb, Tal Sk, Terro, The Destroyer, The Hitman, The President, Theimmigrator, Theo, Thiago, Todd Bancroft, Tub Drummer, Tyler, Tyrone Havenall, Tyrone Russo |
+| **V** | Vinny, Vypertec |
+| **W** | Wade, Watchdealer, Wax, Wesley Simmons, Wyman |
+| **Y** | Y Valet Svr, Yago, Yasmani Cabrera |
+| **Z** | Zach, Zeek |
+
+</details>
 
 ## Read this first
 
@@ -105,7 +168,7 @@ If you have Mandy's ReLove, or a ReCast downloaded when its files still had the 
 
 The menu opens with F3, or LB + D-pad left. The settings are in `protagonist-swap.ini`, written beside the mod on the first run. Mandy's ReLove uses a file of the same name.
 
-## Removing the mod
+## Uninstall: removing the mod
 
 Do not just delete the file: your save has the character's body in it, and without the mod Lucia or Jason could be invisible.
 
@@ -113,7 +176,11 @@ Do not just delete the file: your save has the character's body in it, and witho
 2. Open the mod's menu, go to Options and press **Uninstall**.
 3. Save your game, then load that save. The mod is off from there on, and the game tells you each step: who is coming back, who you have to play as, or whose clothes to change at the wardrobe.
 4. When Lucia and Jason have their own body, the game saves by itself. If it cannot, you are asked to save.
-5. Wait for "Saved. You can delete the mod now.", close the game and remove the files.
+5. Wait for "Saved. You can delete the mod now."
+6. Do you have other saves you want to keep? They can still have a character's body in them. Load each one, wait until Lucia and Jason are back and save it by hand too.
+7. Close the game and delete the mod's files:
+   - In `plugins`: `recast.asi` and the files that start with `protagonist-swap`.
+   - In `scripts`: `recast.luau`, the folder `recast-retratos` and `.data/recast.json`.
 
 The same button says **Turn the Mod On Again** once it was pressed. Without the menu, set `mod = off` in `protagonist-swap.ini` with the game closed and load your save: the rest is the same, and `protagonist-swap.log` says when a save is clean.
 
@@ -130,3 +197,5 @@ GPL-3.0-or-later, see `LICENSE`. You may use, change and share it, with the sour
 - [Modmee Character Editor](https://github.com/Modmee/modmee-character-editor): the way clothes are put on another character.
 - Darner (TrustNo1 and contributors): the hooks in `src/hook.rs`.
 - Menyoo DX12 (joeplenty): the character keys.
+
+Thanks also to everyone who helped me build this with reports, fixes and suggestions: Ashcrow0, StechnerX, LouislordtoA9, sandersonie-bit, SireRoxas, llamamanguysays, NavishCL, StaticalstarYT, hammadhtareen-arch, EndoStaticYT, minus10intelligence, tmntanno, Guanzhw, nickolasdeluca, mcmax92, manderson1356, Wesker, meisterinno, ghoeress, momen, gqsak, DrDrinks, Zansteria, Medved1917, RyuzakiL19 and ezpz231.
