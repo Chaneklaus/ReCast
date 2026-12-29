@@ -155,7 +155,9 @@ Only one computer: the Xbox version 1.0.2.1, vodka and VISE 0.4.0 (the current m
 
 ## Install
 
-Back up your saves first. It takes the place of Mandy's ReLove: do not use both at once, so take that one's files out before. Then copy into the folder of VODKA:
+**You need VISE for the mod to work correctly.**
+
+Back up your saves first. It takes the place of Mandy's ReLove: do not use both at once, so take that one's files out before. Then copy into the folder where you play the game, the one with `plugins` and `scripts`:
 
 - `mod/recast.asi` into `plugins`.
 - `menu/recast.luau` and the whole folder `menu/recast-retratos` into `scripts`.
