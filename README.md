@@ -198,4 +198,4 @@ GPL-3.0-or-later, see `LICENSE`. You may use, change and share it, with the sour
 - Darner (TrustNo1 and contributors): the hooks in `src/hook.rs`.
 - Menyoo DX12 (joeplenty): the character keys.
 
-Thanks also to everyone who helped me build this with reports, fixes and suggestions: Ashcrow0, StechnerX, LouislordtoA9, sandersonie-bit, SireRoxas, llamamanguysays, NavishCL, StaticalstarYT, hammadhtareen-arch, EndoStaticYT, minus10intelligence, tmntanno, Guanzhw, nickolasdeluca, mcmax92, manderson1356, Wesker, meisterinno, ghoeress, momen, gqsak, DrDrinks, Zansteria, Medved1917, RyuzakiL19 and ezpz231.
+Thanks also to everyone who helped me build this with reports, fixes and suggestions: Ashcrow0, StechnerX, LouislordtoA9, sandersonie-bit, SireRoxas, llamamanguysays, NavishCL, StaticalstarYT, hammadhtareen-arch, EndoStaticYT, minus10intelligence, tmntanno, Guanzhw, nickolasdeluca, mcmax92, manderson1356, Wesker, meisterinno, ghoeress, momen, gqsak, DrDrinks, Zansteria, Medved1917, RyuzakiL19, ezpz231, bignegan, Sjune-coder, titobene777, Wolphz and alstarskyz.
