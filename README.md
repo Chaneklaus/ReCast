@@ -162,18 +162,15 @@ The Linux version passes its own tests, but nobody has tried it in the game yet.
 
 **You need VISE for the mod to work correctly.**
 
-Back up your saves first. It takes the place of Mandy's ReLove: do not use both at once, so take that one's files out before. Then copy into the folder where you play the game, the one with `plugins` and `scripts`:
+1. Back up your saves and close the game.
+2. If you have Mandy's ReLove, or a ReCast downloaded when its files still had the old names, delete these first: `plugins/mandy-love.asi`, `scripts/mandys-relove.luau` and `scripts/mandys-relove-reset.luau`. While `mandy-love.asi` is there, ReCast stays off and says so in `protagonist-swap.log`.
+3. Download `ReCast-1.1.0-Windows.zip` from the release.
+4. Copy the `plugins` and `scripts` folders from the zip into the folder where you play the game.
+5. In the game, press F3, or LB + D-pad left on a controller, to open the menu.
 
-- `mod/recast.asi` into `plugins`.
-- `menu/recast.luau` and the whole folder `menu/recast-retratos` into `scripts`.
+The settings are in `protagonist-swap.ini`, written beside the mod on the first run. Mandy's ReLove uses a file of the same name.
 
-In the zip of the release they are already in `plugins` and `scripts`.
-
-If you have Mandy's ReLove, or a ReCast downloaded when its files still had the old names, delete these first: `plugins/mandy-love.asi`, `scripts/mandys-relove.luau` and `scripts/mandys-relove-reset.luau`. While `mandy-love.asi` is there, ReCast stays off and says so in `protagonist-swap.log`.
-
-`menu/mandys-relove-reset.luau` is not needed: it is the page of Mandy's ReLove, kept here for the tests of the code.
-
-The menu opens with F3, or LB + D-pad left. The settings are in `protagonist-swap.ini`, written beside the mod on the first run. Mandy's ReLove uses a file of the same name.
+If you take the files from this repository instead of the zip, `mod/recast.asi` goes into `plugins`, and `menu/recast.luau` with the whole folder `menu/recast-retratos` into `scripts`. `menu/mandys-relove-reset.luau` is not needed: it is kept for the tests of the code.
 
 ## Install on Linux
 
