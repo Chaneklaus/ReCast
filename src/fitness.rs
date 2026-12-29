@@ -14,6 +14,7 @@ use std::sync::atomic::{AtomicBool, AtomicI64, AtomicI8, AtomicU16, AtomicU32, A
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
+#[cfg(windows)]
 use windows_sys::Win32::System::Threading::GetCurrentThreadId;
 
 use crate::hook::{self, Patch, Regs};
@@ -604,7 +605,10 @@ struct Marks;
 
 impl Marks {
     fn me() -> u32 {
+        #[cfg(not(windows))]
+        return crate::pengvin::thread();
         // SAFETY: reads the calling thread's id, nothing else.
+        #[cfg(windows)]
         unsafe { GetCurrentThreadId() }
     }
 
@@ -953,7 +957,7 @@ unsafe fn own_shape(component: u64, lead: usize) -> Own {
 }
 
 /// G1, an outfit made ready: whether this outfit is Mandy's skin with a muscle piece, or that of another with a piece of the exercise.
-unsafe extern "C" fn ready_entered(regs: *mut Regs) {
+unsafe extern "win64" fn ready_entered(regs: *mut Regs) {
     // SAFETY: the registers the thunk saved; rcx is the outfit's list.
     let list = unsafe { (*regs).rcx };
     // SAFETY: as above.
@@ -980,7 +984,7 @@ unsafe extern "C" fn ready_entered(regs: *mut Regs) {
 
 /// G2: on such an outfit Mandy's skins and Lucia's plain piece name no relief, so the muscle piece's is taken. On another's,
 /// none but the exercise piece names one, or it alone does not where their own is to stay.
-unsafe extern "C" fn name_asked(regs: *mut Regs) {
+unsafe extern "win64" fn name_asked(regs: *mut Regs) {
     // SAFETY: as above.
     let r = unsafe { &mut *regs };
     r.rax = 0;
@@ -1003,7 +1007,7 @@ fn of_exercise(relief: u32) -> bool {
 }
 
 /// G3: the maps of an exercise relief on their torso or legs are looked for from Lucia's, or from Jason's on a man's body.
-unsafe extern "C" fn maps_asked(regs: *mut Regs) {
+unsafe extern "win64" fn maps_asked(regs: *mut Regs) {
     // SAFETY: as above.
     let r = unsafe { &mut *regs };
     let (piece, relief, marks) = (r.rdx as u32, r.r8 as u32, Marks::all());
@@ -1038,7 +1042,7 @@ unsafe extern "C" fn maps_asked(regs: *mut Regs) {
 }
 
 /// G5, a list's shape taken off: marked also with the switch off, for what was put on before.
-unsafe extern "C" fn taken_off_entered(regs: *mut Regs) {
+unsafe extern "win64" fn taken_off_entered(regs: *mut Regs) {
     // SAFETY: as above.
     let component = unsafe { (*regs).rcx };
     // SAFETY: as above.
@@ -1052,7 +1056,7 @@ unsafe extern "C" fn taken_off_entered(regs: *mut Regs) {
 }
 
 /// G4, a list's shape put on.
-unsafe extern "C" fn shape_entered(regs: *mut Regs) {
+unsafe extern "win64" fn shape_entered(regs: *mut Regs) {
     // SAFETY: as above.
     let component = unsafe { (*regs).rcx };
     let (training, hips) = (SEATS[0].active(), HIPS.load(Relaxed));
@@ -1162,7 +1166,7 @@ unsafe fn given(lists: u64, all: &[(usize, u32)]) -> bool {
 
 /// G6, a piece's presets where a shape is put on: by the marks of G4, the piece gives its own, others or none.
 /// The answer's low byte is what the caller sees: 0 goes on to the next piece, 1 reads the lists.
-unsafe extern "C" fn put_on_asked(regs: *mut Regs) {
+unsafe extern "win64" fn put_on_asked(regs: *mut Regs) {
     // SAFETY: as above.
     let r = unsafe { &mut *regs };
     r.rax = 0;
@@ -1269,7 +1273,7 @@ unsafe fn theirs_put_on(piece: u32, lists: u64) -> u64 {
 
 /// G7, the same where a shape is taken off: nothing is left out, and `GROWN` goes with the muscle piece's own,
 /// so that all that was put on comes off. On anyone but Mandy, every zone that may have been written.
-unsafe extern "C" fn taken_off_asked(regs: *mut Regs) {
+unsafe extern "win64" fn taken_off_asked(regs: *mut Regs) {
     // SAFETY: as above.
     let r = unsafe { &mut *regs };
     r.rax = 0;

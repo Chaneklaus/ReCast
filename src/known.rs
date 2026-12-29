@@ -180,7 +180,7 @@ fn ask_for_the_lead(search: usize, compare: usize, lead_of: impl Fn(u64) -> Opti
     mem::write_u64(at, lead)
 }
 
-unsafe extern "C" fn goals_asked(regs: *mut Regs) {
+unsafe extern "win64" fn goals_asked(regs: *mut Regs) {
     let search = unsafe { (*regs).r8 } as usize;
     if ask_for_the_lead(search, BASE.load(Relaxed) + GOALS_COMPARE, crate::wears::lead_built_as) {
         crate::wears::say(format_args!("goals: the player's model was looked for as the lead's own"));
@@ -262,7 +262,7 @@ fn of_the_couple(condition: usize, people: usize, lead_of: impl Fn(u64) -> Optio
     (other == others || lead_of(other) == Some(others)).then_some((lead, about, model))
 }
 
-unsafe extern "C" fn model_asked(regs: *mut Regs) {
+unsafe extern "win64" fn model_asked(regs: *mut Regs) {
     // With both leads as themselves the game's own question is right.
     if ALSO.iter().all(|k| k.load(Relaxed) == NOBODY) {
         return;
@@ -363,7 +363,7 @@ mod tests {
                 let r = record(key);
                 let p = if key == 0 { 0 } else { r.as_ptr() as u64 };
                 // SAFETY: the routine's bytes, with the arguments it takes.
-                let f: unsafe extern "system" fn(u64, u64) -> u32 = unsafe { std::mem::transmute(code) };
+                let f: unsafe extern "win64" fn(u64, u64) -> u32 = unsafe { std::mem::transmute(code) };
                 let a = unsafe {
                     match takes {
                         Takes::Record => f(p, 0),

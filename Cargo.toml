@@ -13,7 +13,7 @@ crate-type = ["cdylib"]
 # Test buttons in the menu (`trial.rs`), never in a build that is given out.
 trial = []
 
-[dependencies]
+[target.'cfg(windows)'.dependencies]
 windows-sys = { version = "=0.61.2", features = [
     "Win32_Foundation",
     "Win32_Security",

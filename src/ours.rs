@@ -218,6 +218,10 @@ pub fn frame() {
 /// Written where the script reads it. A number of its own with each change: the script takes what it was asked before
 /// away and loads the new ones.
 fn tell(all: Vec<Asked>) -> bool {
+    // Nobody loads them under PengVIn: the game's stay.
+    if cfg!(not(windows)) {
+        return true;
+    }
     let Ok(mut told) = TOLD.lock() else { return false };
     if *told == all {
         return true;

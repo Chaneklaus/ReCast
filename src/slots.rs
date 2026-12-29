@@ -59,7 +59,7 @@ pub fn slot_of(piece: u32) -> Option<u32> {
         return None;
     }
     // SAFETY: the game's own lookup, its bytes checked, with the arguments its code gives it.
-    let def_of: unsafe extern "C" fn(u8, u32) -> usize = unsafe { std::mem::transmute(base + ITEM_DEF) };
+    let def_of: unsafe extern "win64" fn(u8, u32) -> usize = unsafe { std::mem::transmute(base + ITEM_DEF) };
     let mut piece = piece;
     for _ in 0..5 {
         let def = unsafe { def_of(0, piece) };
@@ -82,7 +82,7 @@ pub fn parent_of(piece: u32) -> Option<u32> {
         return None;
     }
     // SAFETY: as in `slot_of`.
-    let def = unsafe { std::mem::transmute::<usize, unsafe extern "C" fn(u8, u32) -> usize>(base + ITEM_DEF)(0, piece) };
+    let def = unsafe { std::mem::transmute::<usize, unsafe extern "win64" fn(u8, u32) -> usize>(base + ITEM_DEF)(0, piece) };
     if def < 0x1_0000 { None } else { mem::u32(def + 4) }
 }
 

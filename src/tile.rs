@@ -23,12 +23,16 @@
 //! finds a picture (`called::FIND_PICTURE`): it files what it loads under the key asked for and takes
 //! it out under the key of what was found, so that was good for the first menu opened only.
 
+#[cfg(windows)]
 use std::ffi::c_void;
 use std::sync::atomic::{AtomicU32, AtomicUsize, Ordering::Relaxed};
 
+#[cfg(windows)]
 use windows_sys::Win32::System::Memory::{MEM_COMMIT, MEM_RESERVE, PAGE_READWRITE, VirtualAlloc};
 
-use crate::hook::{self, Patch, Regs};
+#[cfg(any(windows, test))]
+use crate::hook::Patch;
+use crate::hook::{self, Regs};
 use crate::{mem, mirror, wears::{self, say}};
 
 /// A frame asks for its picture: the pictures there are, the frame's two names, the hairstyle's (r9),
@@ -39,10 +43,14 @@ const ASK_SITE: usize = 0x22b_fd73;
 const MANNEQUIN: u32 = 0xc803_c0b1;
 
 /// In the routine that frees a texture: `test byte [rcx+0x44], 0x40` (`rcx` the texture).
+#[cfg(any(windows, test))]
 const FREE_TEST: usize = 0x4fb_0465;
+#[cfg(any(windows, test))]
 const FREE_TEST_BYTES: [u8; 4] = [0xF6, 0x41, 0x44, 0x40];
 /// Where it goes with the mark on and memory in the texture: `int3`, and a jump back to the way of all.
+#[cfg(any(windows, test))]
 const FREE_STOP: usize = 0x4fb_0508;
+#[cfg(any(windows, test))]
 const FREE_STOP_BYTES: [u8; 6] = [0xCC, 0xE9, 0x6B, 0xFF, 0xFF, 0xFF];
 
 /// The page: "MNDY", 2, a field of 1.3.3's picture (0), at +12 1 once a picture can be given back
@@ -54,6 +62,7 @@ const FREE_STOP_BYTES: [u8; 6] = [0xCC, 0xE9, 0x6B, 0xFF, 0xFF, 0xFF];
 /// at +100 1 once they are said (`chosen`). From
 /// +0x200 on, the pictures of ours the menu's script is to load (`ours`). At `NOTICE`, what the player is to be told.
 pub const PAGE: usize = 0x4d52_4c00_0000;
+#[cfg(windows)]
 const MARK: u32 = 0x5944_4e4d;
 
 static BOARD: AtomicUsize = AtomicUsize::new(0);
@@ -65,7 +74,7 @@ fn pictured(hairstyle: u32, styled: impl FnOnce() -> bool) -> u32 {
 }
 
 /// Before the one call of `ASK`.
-unsafe extern "C" fn asked(regs: *mut Regs) {
+unsafe extern "win64" fn asked(regs: *mut Regs) {
     let regs = unsafe { &mut *regs };
     let hairstyle = regs.r9 as u32;
     let shown = pictured(hairstyle, || wears::styled_played(0));
@@ -79,6 +88,7 @@ unsafe extern "C" fn asked(regs: *mut Regs) {
 
 /// Before the mod's other hooks and apart from them: the game no longer closes when a picture of VISE's is
 /// given back. Told to the menu, which without it neither loads nor gives back a portrait.
+#[cfg(windows)]
 pub fn frees(base: usize) {
     board();
     let read = |at: usize, n: usize| {
@@ -100,6 +110,7 @@ pub fn frees(base: usize) {
 }
 
 /// The change for the bytes there now; `None`: it is made already.
+#[cfg(any(windows, test))]
 fn free_patch(base: usize, test: &[u8], stop: &[u8]) -> Result<Option<Patch>, String> {
     if test != FREE_TEST_BYTES || stop.len() != FREE_STOP_BYTES.len() || stop[1..] != FREE_STOP_BYTES[1..] || !matches!(stop[0], 0xCC | 0x90) {
         return Err(format!("the bytes at {:#x} are {test:02x?}, at {:#x} {stop:02x?}", base + FREE_TEST, base + FREE_STOP));
@@ -108,6 +119,7 @@ fn free_patch(base: usize, test: &[u8], stop: &[u8]) -> Result<Option<Patch>, St
 }
 
 pub fn install(base: usize) {
+    #[cfg(windows)]
     board();
     match hook::redirect_call(base + ASK_SITE, base + ASK, asked, false, "a hairstyle's picture").and_then(|p| hook::write_live(&[p])) {
         Ok(()) => say(format_args!("tile: 1 hook placed")),
@@ -115,11 +127,13 @@ pub fn install(base: usize) {
     }
 }
 
+#[cfg(windows)]
 fn board() {
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(make_board);
 }
 
+#[cfg(windows)]
 fn make_board() {
     // SAFETY: a page of our own at a free address, or none.
     let page = unsafe { VirtualAlloc(PAGE as *const c_void, 0x1000, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE) } as usize;
@@ -137,6 +151,8 @@ fn make_board() {
 
 /// How the switches of the mod's page and of its menu are to be shown (`settings::resets`).
 pub fn switches(names: bool, map_letter: bool, fitness: bool, anim_own: bool, off: bool) {
+    #[cfg(any(not(windows), test))]
+    crate::pengvin_menu::switches([names, map_letter, fitness, anim_own, !off]);
     let board = BOARD.load(Relaxed);
     if board != 0 {
         // SAFETY: our page, never freed.
@@ -149,6 +165,8 @@ pub const NOTICE: usize = PAGE + 0xc00;
 const WORDS: usize = 120;
 
 pub fn notice(count: u32, seconds: u32, words: &str) {
+    #[cfg(any(not(windows), test))]
+    crate::pengvin_menu::told(count, seconds, words);
     if mem::u32(NOTICE) == Some(count) {
         return;
     }
@@ -161,7 +179,9 @@ pub fn notice(count: u32, seconds: u32, words: &str) {
 
 /// Who is chosen for Lucia and for Jason (`settings::resets`), and the menu's count taken last: the menu shows
 /// it also when it never chose (Mandy's ReLove's settings file) or the file was changed by hand.
-pub fn chosen(ids: [&str; 2], seq: u64) {
+pub fn chosen(ids: [&'static str; 2], seq: u64) {
+    #[cfg(any(not(windows), test))]
+    crate::pengvin_menu::said(ids, seq);
     if BOARD.load(Relaxed) == 0 {
         return;
     }
@@ -245,6 +265,7 @@ mod tests {
         }
     }
 
+    #[cfg(windows)]
     #[test]
     fn what_the_script_reads() {
         board();

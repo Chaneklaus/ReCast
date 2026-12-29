@@ -89,7 +89,7 @@ It grew out of Mandy's ReLove, which is discontinued. Mandy is one of the charac
 
 ## Open the menu
 
-**Press F3 on the keyboard, or hold LB and press left on the D-pad on a controller.** The same closes it. The game slows down almost to a stop while it is open.
+**Press F3 on the keyboard, or hold LB and press left on the D-pad on a controller.** The same closes it. The game slows down almost to a stop while it is open. On Linux it does not slow down.
 
 | | Keyboard | Controller |
 |---|---|---|
@@ -126,6 +126,7 @@ Lucia's place and Jason's are apart: what is picked, reset or trained for one ch
 - Fixed: the "Straight Lob & Wide Headband" hairstyle that other mods add to the salon left the character bald, with only the headband.
 - Added: the hairstyles, make-up, nails, tattoos and grillz of Leonida Outfitters now show on the characters and stay after a load.
 - Added: Uninstall, in the Options tab. It gives Lucia and Jason their own body back, saves, and tells you when the mod can be deleted.
+- Added: experimental support for Linux, with PengVIn. The menu is the same and it does not need VISE. See "Install on Linux".
 - Improved: it works beside more mods that add clothes, shops or hairstyles.
 
 ## DISCLAIMER
@@ -142,6 +143,8 @@ If you own any of the material and have a concern, please open an issue.
 ## Tested with
 
 Only one computer: the Xbox version 1.0.2.1, vodka and VISE 0.4.0 (the current menu, with VISE 0.9.10), with an NVIDIA card. On any other game version the mod finds that the code differs and stays off.
+
+The Linux version passes its own tests, but nobody has tried it in the game yet. Reports are welcome.
 
 ## Known limits
 
@@ -172,6 +175,20 @@ If you have Mandy's ReLove, or a ReCast downloaded when its files still had the 
 
 The menu opens with F3, or LB + D-pad left. The settings are in `protagonist-swap.ini`, written beside the mod on the first run. Mandy's ReLove uses a file of the same name.
 
+## Install on Linux
+
+Experimental, and not tested inside the game yet. It runs natively with PengVIn and does not need VISE. It needs a PengVIn version with mod support (its Mods tab), and the Xbox version 1.0.2.1.
+
+1. Back up your saves and close the game.
+2. Download `ReCast-1.1.0-Linux.zip` from the release.
+3. In the PengVIn Launcher, open the Mods tab and choose a mods folder, if you have none yet.
+4. Copy the whole folder `recast` into that mods folder and switch on ReCast in the Mods tab.
+5. In the game, press F3, or LB + D-pad left on a controller, to open the menu.
+
+Do not use the files for Windows: PengVIn does not load `.asi` files. The settings file, the log and your favorites are in `.pengvin/data/recast/` inside the mods folder. The photos the mod adds to the phone and its letters on the map are not shown on Linux: you see the game's.
+
+If something fails, please open an issue with your distribution, your graphics card, your PengVIn version, a screenshot and `protagonist-swap.log`.
+
 ## Uninstall: removing the mod
 
 Do not just delete the file: your save has the character's body in it, and without the mod Lucia or Jason could be invisible.
@@ -185,12 +202,15 @@ Do not just delete the file: your save has the character's body in it, and witho
 7. Close the game and delete the mod's files:
    - In `plugins`: `recast.asi` and the files that start with `protagonist-swap`.
    - In `scripts`: `recast.luau`, the folder `recast-retratos` and `.data/recast.json`.
+   - On Linux: the folder `recast` in PengVIn's mods folder, and `.pengvin/data/recast/` beside it.
 
 The same button says **Turn the Mod On Again** once it was pressed. Without the menu, set `mod = off` in `protagonist-swap.ini` with the game closed and load your save: the rest is the same, and `protagonist-swap.log` says when a save is clean.
 
 ## Build
 
 `cargo build --release --locked` (Rust; with the GNU toolchain, MinGW-w64 in the PATH). Rename `target/release/protagonist_swap.dll` to `recast.asi`.
+
+On Linux the same command makes `target/release/libprotagonist_swap.so`. Rename it to `librecast.so`, beside `mod/pengvin/recast/mod.toml`, and put the pictures of `menu/recast-retratos` in a folder `recast-retratos` there.
 
 ## Licence and credits
 
@@ -201,5 +221,6 @@ GPL-3.0-or-later, see `LICENSE`. You may use, change and share it, with the sour
 - [Modmee Character Editor](https://github.com/Modmee/modmee-character-editor): the way clothes are put on another character.
 - Darner (TrustNo1 and contributors): the hooks in `src/hook.rs`.
 - Menyoo DX12 (joeplenty): the character keys.
+- PengVIn: the interface its mods use, which `src/pengvin.rs` follows.
 
 Thanks also to everyone who helped me build this with reports, fixes and suggestions: Ashcrow0, StechnerX, LouislordtoA9, sandersonie-bit, SireRoxas, llamamanguysays, NavishCL, StaticalstarYT, hammadhtareen-arch, EndoStaticYT, minus10intelligence, tmntanno, Guanzhw, nickolasdeluca, mcmax92, manderson1356, Wesker, meisterinno, ghoeress, momen, gqsak, DrDrinks, Zansteria, Medved1917, RyuzakiL19, ezpz231, bignegan, Sjune-coder, titobene777, Wolphz and alstarskyz.

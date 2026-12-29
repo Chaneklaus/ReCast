@@ -764,10 +764,10 @@ fn own_group(record: usize) -> Option<u32> {
     noted.or_else(|| mem::u32(record + RECORD_GROUP)).filter(|w| *w != 0 && crate::anim::BASES.iter().all(|b| b.0 != *w))
 }
 
-type DefaultLook = unsafe extern "C" fn(*mut u8, u32, u32);
-type LoadLook = unsafe extern "C" fn(*mut u8, u32, *const u8, u8);
-type OutfitRecordOf = unsafe extern "C" fn(*const u8) -> u64;
-type Dress = unsafe extern "C" fn(u64, *const u8, u8, u64, *const u8, *const u8) -> u8;
+type DefaultLook = unsafe extern "win64" fn(*mut u8, u32, u32);
+type LoadLook = unsafe extern "win64" fn(*mut u8, u32, *const u8, u8);
+type OutfitRecordOf = unsafe extern "win64" fn(*const u8) -> u64;
+type Dress = unsafe extern "win64" fn(u64, *const u8, u8, u64, *const u8, *const u8) -> u8;
 
 /// The game's routines this calls, on its own threads, with the arguments its own code gives them.
 fn default_look() -> DefaultLook {
@@ -3769,11 +3769,11 @@ fn look_pieces(asked: u64) -> Option<Pieces> {
     if let Some(pieces) = PIECES_SEEN.lock().ok().and_then(|seen| kept(&seen, (id, filed))) {
         return pieces;
     }
-    type Alloc = unsafe extern "C" fn(*mut u32, *mut u8, u8);
-    type OnState = unsafe extern "C" fn(u32);
-    type AddLook = unsafe extern "C" fn(u32, *const u8, u8, u32) -> u8;
-    type Get = unsafe extern "C" fn(u32) -> u64;
-    type Lock = unsafe extern "C" fn(usize);
+    type Alloc = unsafe extern "win64" fn(*mut u32, *mut u8, u8);
+    type OnState = unsafe extern "win64" fn(u32);
+    type AddLook = unsafe extern "win64" fn(u32, *const u8, u8, u32) -> u8;
+    type Get = unsafe extern "win64" fn(u32) -> u64;
+    type Lock = unsafe extern "win64" fn(usize);
     // SAFETY: the game's routines (see playermodel.rs), with the arguments read for them.
     let (alloc, release, clear, add_look, get, lock, unlock): (Alloc, OnState, OnState, AddLook, Get, Lock, Lock) = unsafe {
         (
@@ -3853,15 +3853,15 @@ fn free_states() -> usize {
 /// look's 12 bytes at `+0`, the count of pieces at `+0x4c`, the pairs behind `+0x50`) is
 /// recomputed (`recompute`) and made into a look (`make`). All under the game's lock for it.
 struct Composer {
-    alloc: unsafe extern "C" fn(*mut u32, *mut u8, u8),
-    release: unsafe extern "C" fn(u32),
-    clear: unsafe extern "C" fn(u32),
-    add: unsafe extern "C" fn(*const u32, u32, u8, u8) -> u8,
-    entry_of: unsafe extern "C" fn(u32) -> u64,
-    recompute: unsafe extern "C" fn(u64),
-    make: unsafe extern "C" fn(*mut u8, u64, u8, *const u8, *const u8, *const u8),
-    lock: unsafe extern "C" fn(usize),
-    unlock: unsafe extern "C" fn(usize),
+    alloc: unsafe extern "win64" fn(*mut u32, *mut u8, u8),
+    release: unsafe extern "win64" fn(u32),
+    clear: unsafe extern "win64" fn(u32),
+    add: unsafe extern "win64" fn(*const u32, u32, u8, u8) -> u8,
+    entry_of: unsafe extern "win64" fn(u32) -> u64,
+    recompute: unsafe extern "win64" fn(u64),
+    make: unsafe extern "win64" fn(*mut u8, u64, u8, *const u8, *const u8, *const u8),
+    lock: unsafe extern "win64" fn(usize),
+    unlock: unsafe extern "win64" fn(usize),
     the_lock: usize,
 }
 
@@ -3946,7 +3946,7 @@ static HELD: [Mutex<Vec<usize>>; settings::LEADS] = [const { Mutex::new(Vec::new
 
 fn look_loaded(look: usize) -> bool {
     // SAFETY: the game's own check, on a look of ours that lasts for the session.
-    let of: unsafe extern "C" fn(*const u8) -> u8 = unsafe { std::mem::transmute(at(LOOK_LOADED)) };
+    let of: unsafe extern "win64" fn(*const u8) -> u8 = unsafe { std::mem::transmute(at(LOOK_LOADED)) };
     unsafe { of(look as *const u8) != 0 }
 }
 
@@ -3960,7 +3960,7 @@ fn hold_look(lead: usize, look: usize) {
     let (mut out, none) = (Sixteen([0; 16]), Sixteen([0; 16]));
     let calls = [[0u8; 32]; 2];
     // SAFETY: the arguments a scene event gives it (0x4c391db): no one to be told when done.
-    let of: unsafe extern "C" fn(*mut u8, *const u8, u8, *const u8, *const u8, *const u8) = unsafe { std::mem::transmute(at(HOLD_LOOK)) };
+    let of: unsafe extern "win64" fn(*mut u8, *const u8, u8, *const u8, *const u8, *const u8) = unsafe { std::mem::transmute(at(HOLD_LOOK)) };
     unsafe { of(out.0.as_mut_ptr(), look as *const u8, 0x1d, none.0.as_ptr(), calls[0].as_ptr(), calls[1].as_ptr()) };
 }
 
@@ -3975,12 +3975,12 @@ fn let_go(lead: usize, worn: usize, all: bool) {
     };
     for look in gone {
         // SAFETY: the routine that undoes `HOLD_LOOK`, once for each look held.
-        let of: unsafe extern "C" fn(*const u8) = unsafe { std::mem::transmute(at(LET_GO_LOOK)) };
+        let of: unsafe extern "win64" fn(*const u8) = unsafe { std::mem::transmute(at(LET_GO_LOOK)) };
         unsafe { of(look as *const u8) };
     }
 }
 
-unsafe extern "C" fn scene_ready(regs: *mut Regs) {
+unsafe extern "win64" fn scene_ready(regs: *mut Regs) {
     let regs = unsafe { &*regs };
     let event = regs.rcx as usize;
     if event < 0x1_0000 || !LEADS.iter().any(Lead::makes_ahead) {
@@ -3993,7 +3993,7 @@ unsafe extern "C" fn scene_ready(regs: *mut Regs) {
     let Some(handle) = mem::u32(event + 0x9c).filter(|h| h & 0xffff != 0xffff) else { return };
     let Some(actor) = mem::u64(event + 0x70).filter(|a| *a != 0).and_then(|a| mem::u32(a as usize + 0x110)) else { return };
     // SAFETY: the game's own lookup, with the argument its scene event gives it a moment later.
-    let of: unsafe extern "C" fn(u32) -> u64 = unsafe { std::mem::transmute(at(SCENE_ENTITY)) };
+    let of: unsafe extern "win64" fn(u32) -> u64 = unsafe { std::mem::transmute(at(SCENE_ENTITY)) };
     let ped = unsafe { of(actor) };
     if ped == 0 {
         return;
@@ -4017,7 +4017,7 @@ fn make_ahead(lead: &Lead) {
         let Ok(mut asked) = SCENE_ASKED[lead.index].lock() else { return };
         asked.retain(|a| a.1.elapsed() < std::time::Duration::from_secs(20));
         // SAFETY: the game's lookup of a collection by its handle, as its scene event calls it.
-        let of: unsafe extern "C" fn(u32) -> u64 = unsafe { std::mem::transmute(at(COLLECTION_OF)) };
+        let of: unsafe extern "win64" fn(u32) -> u64 = unsafe { std::mem::transmute(at(COLLECTION_OF)) };
         let found = asked.iter().enumerate().find_map(|(i, a)| {
             let c = unsafe { of(a.0) } as usize;
             (c != 0 && mem::u8(c + 0x7c) == Some(1) && mem::u8(c + 0x7d) == Some(1)).then_some((i, c))
@@ -4089,7 +4089,7 @@ const SCENE_PARTS_SITES: [(usize, hook::Before, &str); 2] =
 const SCENE_PARTS_OF: usize = 0x027a_56a0;
 
 /// `look_of_model(out, model number, outfit)`.
-unsafe extern "C" fn scene_look_model(regs: *mut Regs) {
+unsafe extern "win64" fn scene_look_model(regs: *mut Regs) {
     let regs = unsafe { &mut *regs };
     if let Some(number) = scene_model(regs.rdx as u32, regs.r8 as u32) {
         regs.rdx = u64::from(number);
@@ -4097,7 +4097,7 @@ unsafe extern "C" fn scene_look_model(regs: *mut Regs) {
 }
 
 /// `parts(collection, list, outfit, model number)`.
-unsafe extern "C" fn scene_parts_model(regs: *mut Regs) {
+unsafe extern "win64" fn scene_parts_model(regs: *mut Regs) {
     let regs = unsafe { &mut *regs };
     if let Some(number) = scene_model(regs.r9 as u32, regs.r8 as u32) {
         regs.r9 = u64::from(number);
@@ -4125,7 +4125,7 @@ fn scene_model(model: u32, outfit: u32) -> Option<u32> {
 /// The entity of a scene actor's handle, as the event itself asks for it.
 const SCENE_ENTITY: usize = 0x04ea_e890;
 
-unsafe extern "C" fn outfit_entered(regs: *mut Regs) {
+unsafe extern "win64" fn outfit_entered(regs: *mut Regs) {
     let regs = unsafe { &mut *regs };
     if regs.rcx < 0x1_0000 {
         return;
@@ -4307,7 +4307,7 @@ unsafe extern "C" fn outfit_entered(regs: *mut Regs) {
 
 /// Before the dress call in the game's wrapper: a repeat of the last replaced request for the
 /// same ped within a second is answered "done" (`rax` = 1) and left out.
-unsafe extern "C" fn dress_called(regs: *mut Regs) {
+unsafe extern "win64" fn dress_called(regs: *mut Regs) {
     let regs = unsafe { &mut *regs };
     regs.rax = 0;
     if regs.rcx < 0x1_0000 {
@@ -4488,7 +4488,7 @@ fn built_in(clothes: bool, current: u64, stale: bool) -> &'static str {
 const BUILT_IN_WORN: &str = "in what they wear now";
 
 /// Entry of the routine that builds a ped dressed: `ecx` the model number, `rdx` the appearance.
-unsafe extern "C" fn build_entered(regs: *mut Regs) {
+unsafe extern "win64" fn build_entered(regs: *mut Regs) {
     let regs = unsafe { &mut *regs };
     ready_early();
     let number = (regs.rcx as u32 & NO_MODEL) as usize;
@@ -4561,7 +4561,7 @@ unsafe extern "C" fn build_entered(regs: *mut Regs) {
 }
 
 /// Entry of the make-the-player routine (a session starts): the looks' files are asked for anew.
-unsafe extern "C" fn create_entered(_regs: *mut Regs) {
+unsafe extern "win64" fn create_entered(_regs: *mut Regs) {
     if IN_TICK.load(Relaxed) {
         return;
     }
@@ -4762,7 +4762,7 @@ fn shown_turn(last: &mut Option<ShownLast>, look: usize, loaded: bool, player: u
 
 /// Before the game's every-frame removal of peds, on its own thread: acts on a change of a
 /// lead's character or look, or of the mod on/off.
-unsafe extern "C" fn tick(_regs: *mut Regs) {
+unsafe extern "win64" fn tick(_regs: *mut Regs) {
     if TICKS.fetch_add(1, Relaxed) == 0 {
         say(format_args!("the every-frame hook runs"));
     }
@@ -4885,6 +4885,7 @@ unsafe extern "C" fn tick(_regs: *mut Regs) {
 /// Places the hooks, all at once with the game's other threads held.
 pub fn install(base: usize) -> Result<(), String> {
     BASE.store(base, Relaxed);
+    #[cfg(windows)]
     crate::tile::frees(base);
     if !slots::install(base) {
         say(format_args!("the game's lookup of a piece is not as expected: only Mandy's body is known"));

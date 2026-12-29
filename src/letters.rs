@@ -122,12 +122,12 @@ fn change(register: &mut u64) {
     }
 }
 
-unsafe extern "C" fn asked(regs: *mut Regs) {
+unsafe extern "win64" fn asked(regs: *mut Regs) {
     // SAFETY: the thunk hands the saved registers.
     change(unsafe { &mut (*regs).rdx });
 }
 
-unsafe extern "C" fn asked_r9(regs: *mut Regs) {
+unsafe extern "win64" fn asked_r9(regs: *mut Regs) {
     // SAFETY: as above.
     let regs = unsafe { &mut *regs };
     if let Some((dictionary, name)) = with_ours(regs.r8, regs.r9 as u32, ours::letter) {

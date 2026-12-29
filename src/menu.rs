@@ -25,7 +25,10 @@ pub fn data_file(name: &str) -> Option<PathBuf> {
     static FOUND: std::sync::OnceLock<Option<PathBuf>> = std::sync::OnceLock::new();
     let data = FOUND.get_or_init(|| {
         let beside = crate::SELF_PATH.get()?.parent()?.parent()?.to_path_buf();
+        #[cfg(windows)]
         let vise = vise_root();
+        #[cfg(not(windows))]
+        let vise: Option<PathBuf> = None;
         let chosen = pick_root(&beside, vise.as_deref(), |p| p.is_dir()).to_path_buf();
         if chosen != beside {
             crate::log(&format!("menu: the scripts' folder is not beside `plugins`: the menu's choices are read from {}", chosen.join("scripts").display()));
@@ -46,6 +49,7 @@ fn pick_root<'a>(beside: &'a std::path::Path, vise: Option<&'a std::path::Path>,
 }
 
 /// The folder of VISE's core, if VISE is in this process.
+#[cfg(windows)]
 fn vise_root() -> Option<PathBuf> {
     use windows_sys::Win32::System::LibraryLoader::{GetModuleFileNameW, GetModuleHandleW};
     let name: Vec<u16> = "vise_core.dll".encode_utf16().chain([0]).collect();
@@ -62,6 +66,11 @@ fn vise_root() -> Option<PathBuf> {
 }
 
 pub fn read() -> Option<Chosen> {
+    // Under PengVIn the menu is the mod's own.
+    #[cfg(any(not(windows), test))]
+    if crate::pengvin::host().is_some() {
+        return Some(crate::pengvin_menu::chosen());
+    }
     parse(&std::fs::read_to_string(file()?).ok()?)
 }
 

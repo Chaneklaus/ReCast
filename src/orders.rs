@@ -90,6 +90,10 @@ impl Orders {
 
 /// The counts in the menu's file.
 pub fn read() -> Read {
+    #[cfg(any(not(windows), test))]
+    if crate::pengvin::host().is_some() {
+        return Read::Whole(crate::pengvin_menu::resets());
+    }
     let Some(file) = crate::menu::file() else { return Read::Missing };
     match std::fs::read_to_string(file) {
         Ok(text) => parse(&text).map_or(Read::Broken, Read::Whole),
@@ -159,6 +163,10 @@ pub mod switches {
     }
 
     pub fn read() -> Read {
+        #[cfg(any(not(windows), test))]
+        if crate::pengvin::host().is_some() {
+            return Read::Whole(crate::pengvin_menu::turned());
+        }
         let Some(file) = crate::menu::file() else { return Read::Missing };
         match std::fs::read_to_string(file) {
             Ok(text) => parse(&text).map_or(Read::Broken, Read::Whole),
