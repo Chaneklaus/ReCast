@@ -25,11 +25,11 @@ pub enum Part {
 }
 
 /// What Lucia has by herself: her everyday ponytail, her own look's hair, the colour her hair has
-/// later in the story, her brows with their colour, and her lashes (the salon puts those three
-/// back with every make-up). The character keeps her own in their place. The last five stand for the
+/// later in the story and the one of the prison (2a47de63: no salon sells it), her brows with their colour, and her lashes (the salon puts those three
+/// back with every make-up). The character keeps her own in their place. The last three stand for the
 /// character's own in the salon's and the mirror's lists (`mirror::OURS`, `mirror::MAKEUP`,
 /// `mirror::BARE`).
-const LUCIA_OWN: [u32; 11] = [0xc370_5dc9, 0xffcb_d49f, 0xb969_1420, 0x2e50_b2e8, 0x776b_20b8, 0x5305_781b, crate::mirror::OURS, crate::mirror::TRIED[0], crate::mirror::TRIED[1], crate::mirror::MAKEUP, crate::mirror::BARE];
+const LUCIA_OWN: [u32; 10] = [0xc370_5dc9, 0xffcb_d49f, 0xb969_1420, 0x2a47_de63, 0x2e50_b2e8, 0x776b_20b8, 0x5305_781b, crate::mirror::OURS, crate::mirror::MAKEUP, crate::mirror::BARE];
 /// Her first colour. The salon sells it too ("Intense Dark Brown"): kept when it was put on the
 /// character there, not when it comes with an outfit of Lucia's own.
 const LUCIA_COLOR: u32 = 0xafa8_b4c2;
@@ -413,6 +413,19 @@ mod tests {
         }
         // Lucia's everyday self brings nothing to leave out.
         assert!(reset_out(&of(&[0xc370_5dc9, 0xafa8_b4c2, 0x2e50_b2e8, 0x776b_20b8, 0x5305_781b]), &mandy(), true, true, true).is_empty());
+    }
+
+    /// 2026-12-27 14:44:19: the prison. Its bun goes on Mandy, in her own colour, also from a save that has Lucia's.
+    #[test]
+    fn prison() {
+        let asked = of(&[0xafbc_682d, 0x2a47_de63, 0x2e50_b2e8, 0x776b_20b8, 0x5305_781b]);
+        for whole in [true, false] {
+            let got = chosen(&asked, &mandy(), whole);
+            assert_eq!(got, of(&[0xafbc_682d]));
+            assert!(!gives_way(0, 0x5d78_8b10, &got) && gives_way(0, 0x4f8b_73eb, &got));
+        }
+        // A woman whose own colour it is keeps it by her look.
+        assert!(chosen(&of(&[0x2a47_de63]), &of(&[0x2a47_de63]), true).is_empty() && lucias_own(0x2a47_de63));
     }
 
     /// Lucia's everyday self: Mandy stays as she is.

@@ -1,9 +1,17 @@
 ![ReCast](docs/recast-logo.png)
 
 
-A story-friendly GTA VI mod: play the story as any of its characters. One of 84 women takes Lucia's place and one of 224 men takes Jason's, each picked in the mod's menu and dressed for each scene.
+A story-friendly GTA VI mod: play the story as any of its characters. One of 84 women takes Lucia's place and one of 224 men takes Jason's, each picked in the mod's menu and dressed for each scene. The full list is in [CHARACTERS.md](CHARACTERS.md).
 
-It grew out of Mandy's ReLove, the same mod for Mandy alone.
+It grew out of Mandy's ReLove, which is discontinued. Mandy is one of the characters here.
+
+## Screenshots
+
+| | |
+|---|---|
+| ![Raul and Bae-Luxe](docs/screenshots/raul-baeluxe.jpg) | ![Dre'Quan and Vicki](docs/screenshots/drequan-vicki.jpg) |
+| ![Cal and Kat](docs/screenshots/cal-kat.jpg) | ![Vicki at the motel](docs/screenshots/vicki.jpg) |
+| ![The menu, Jason's tab](docs/screenshots/menu-jason.jpg) | ![The menu, Lucia's tab](docs/screenshots/menu-lucia.jpg) |
 
 ## Read this first
 
@@ -34,6 +42,7 @@ After you pick a character, save your game and load it again to see the change.
 - Their own face, body, facial animation and way of walking. The voice is still Lucia's or Jason's: the mod does not change any audio.
 - The outfit each moment of the story calls for: work, formal, sleep, disguises and everyday clothes.
 - Their own hairstyles and make-ups at the salon and the mirror, and for the men their own hairstyles and beards at the barber's, beside the game's. What the story puts on Lucia or Jason for a scene does not go on them.
+- The tattoos, nails and grillz picked while they are in that place, and the hairstyles and make-up another mod adds to the shops, such as Leonida Outfitters. They stay with that character: picking another one does not bring them along. Mandy's own two tattoos can be removed at the studio or covered by another.
 - The game's exercise. The muscle and the weight Lucia or Jason gains show on whoever plays them, grown from that one's own shape. A few bodies hardly change at the levels where they already have that shape. `fitness = off` turns it off.
 - The game's dirt and running make-up, and a save with dirt left in its outfits is mended. The dirt some of Jason's outfits come with stays on them.
 - Their name in the game's texts, where the game names them for certain, and their picture in the phone: the game's, or a photo of the menu's.
@@ -41,6 +50,18 @@ After you pick a character, save your game and load it again to see the change.
 - A clean way back. Once the default is picked again, or the mod is off, Lucia and Jason have their own body, hair and exercise in the next outfit, with the clothes of the save.
 
 Lucia's place and Jason's are apart: what is picked, reset or trained for one changes nothing of the other.
+
+## New in 1.1.0
+
+- Fixed: clothes, hairstyles and colours you only looked at in a shop, the wardrobe or the salon stayed on the character. Now only what you pick stays. Thanks to Medved1917 and RyuzakiL19 for the reports.
+- Fixed: the button for hugs and kisses was missing with other characters in Lucia's or Jason's place. Thanks to ezpz231 for the report.
+- Fixed: in the shower scene some men had their clothes back on. Thanks to ezpz231 for this one too.
+- Fixed: a character's own clothes could change into Lucia's or Jason's everyday ones when you loaded your save.
+- Fixed: with Training Shows off, muscle could still show.
+- Fixed: the "Straight Lob & Wide Headband" hairstyle that other mods add to the salon left the character bald, with only the headband.
+- Added: the hairstyles, make-up, nails, tattoos and grillz of Leonida Outfitters now show on the characters and stay after a load.
+- Added: Uninstall, in the Options tab. It gives Lucia and Jason their own body back, saves, and tells you when the mod can be deleted.
+- Improved: it works beside more mods that add clothes, shops or hairstyles.
 
 ## DISCLAIMER
 
@@ -82,17 +103,19 @@ If you have Mandy's ReLove, or a ReCast downloaded when its files still had the 
 
 `menu/mandys-relove-reset.luau` is not needed: it is the page of Mandy's ReLove, kept here for the tests of the code.
 
-The menu opens with F3, or LB + D-pad left. The settings are in `protagonist-swap.ini`, written beside the mod on the first run.
+The menu opens with F3, or LB + D-pad left. The settings are in `protagonist-swap.ini`, written beside the mod on the first run. Mandy's ReLove uses a file of the same name.
 
 ## Removing the mod
 
 Do not just delete the file: your save has the character's body in it, and without the mod Lucia or Jason could be invisible.
 
 1. Back up your saves.
-2. Set `mod = off` in `protagonist-swap.ini`, with the game closed.
-3. Load your save and play as the one you had changed. Wait about a minute, then change their clothes once at the wardrobe. If you changed both, do it with both.
-4. Look in `protagonist-swap.log`: it says when a save is clean.
-5. Save in a new slot, close the game and remove the mod.
+2. Open the mod's menu, go to Options and press **Uninstall**.
+3. Save your game, then load that save. The mod is off from there on, and the game tells you each step: who is coming back, who you have to play as, or whose clothes to change at the wardrobe.
+4. When Lucia and Jason have their own body, the game saves by itself. If it cannot, you are asked to save.
+5. Wait for "Saved. You can delete the mod now.", close the game and remove the files.
+
+The same button says **Turn the Mod On Again** once it was pressed. Without the menu, set `mod = off` in `protagonist-swap.ini` with the game closed and load your save: the rest is the same, and `protagonist-swap.log` says when a save is clean.
 
 ## Build
 

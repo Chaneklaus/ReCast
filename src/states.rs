@@ -40,6 +40,19 @@ const EVOLVE: usize = 0x3e8_3fa0;
 const ZONE_LEVEL: usize = 0x3e9_0ee0;
 /// The zones' clock.
 const NOW: usize = 0x27c_2f60;
+/// `_RESET_PERSCHAR_DIRT`, whole, and the jump it calls: what a shower does. The test build's alone.
+#[cfg(feature = "trial")]
+const RESET: usize = 0x3e8_f8b0;
+#[cfg(feature = "trial")]
+#[rustfmt::skip]
+const RESET_CODE: [u8; 72] = [
+    0x56, 0x57, 0x48, 0x83, 0xec, 0x28, 0x83, 0x79, 0x10, 0x00, 0x48, 0x89, 0xce, 0x78, 0x27, 0x48, 0x8d, 0x3d, 0x1a, 0x4c,
+    0xc4, 0x06, 0x48, 0x89, 0xf9, 0xe8, 0x72, 0x52, 0x17, 0xfc, 0x48, 0x8b, 0x06, 0x8b, 0x08, 0xe8, 0xb8, 0x7b, 0x00, 0x00,
+    0x48, 0x89, 0xf9, 0x48, 0x83, 0xc4, 0x28, 0x5f, 0x5e, 0xe9, 0xca, 0xe1, 0xf0, 0x00, 0x48, 0x8b, 0x06, 0x48, 0xb9, 0x47,
+    0xcf, 0xbf, 0x24, 0xc7, 0xfb, 0x7d, 0xb9, 0x48, 0x89, 0x08, 0xeb, 0xc7,
+];
+#[cfg(feature = "trial")]
+const RESET_STEP: (usize, [u8; 7]) = (0x3e9_7490, [0x31, 0xd2, 0xe9, 0x39, 0x22, 0x93, 0xfe]);
 /// Takes a piece out of a list, under the lists' own lock.
 const REMOVE: usize = 0x277_7040;
 
@@ -592,7 +605,63 @@ pub fn frame() {
     if base == 0 || !CALLS.load(Relaxed) || crate::wears::player() < 0x1_0000 || crate::wears::busy() {
         return;
     }
+    #[cfg(feature = "trial")]
+    (0..crate::settings::LEADS).for_each(|lead| trial_now(base, lead));
     (0..crate::settings::LEADS).filter(|lead| crate::settings::changed(*lead)).for_each(|lead| mend(base, lead));
+}
+
+/// The highest level of a lead's zones, read on the mod's thread.
+#[cfg(feature = "trial")]
+pub fn trial_level(lead: usize) -> Option<i32> {
+    let base = BASE.load(Relaxed);
+    if base == 0 || !READS.load(Relaxed) {
+        return None;
+    }
+    zones_of(sheet_of(base + PEOPLE, LEADS[lead])?).iter().map(|z| z.1.level).max()
+}
+
+/// The test buttons of dirt pressed for a lead (`trial`), on the game's script thread, once `CALLS` is true.
+#[cfg(feature = "trial")]
+fn trial_now(base: usize, lead: usize) {
+    let (up, wash) = crate::trial::dirt_asked(lead);
+    if up == 0 && !wash {
+        return;
+    }
+    let who = u64::from(LEADS[lead]);
+    let Some(sheet) = sheet_of(base + PEOPLE, LEADS[lead]).filter(|s| !zones_of(*s).is_empty()) else {
+        say(format_args!("test: {}'s dirt zones are not there: nothing done", NAMES[lead]));
+        return;
+    };
+    let levels = || zones_of(sheet).iter().map(|z| z.1.level.to_string()).collect::<Vec<_>>().join(" ");
+    let before = levels();
+    if wash {
+        let same = |at: usize, code: &[u8]| {
+            let mut b = vec![0u8; code.len()];
+            mem::bytes(base + at, &mut b) && b == code
+        };
+        if !same(RESET, &RESET_CODE) || !same(RESET_STEP.0, &RESET_STEP.1) {
+            say(format_args!("test: {} is NOT washed: the game's routine is not as this build has it", NAMES[lead]));
+            return;
+        }
+        // SAFETY: on the game's script thread, with the native checked just now.
+        unsafe { native(base, RESET, &[who]) };
+    }
+    for _ in 0..up.min(5) {
+        if zones_of(sheet).iter().all(|z| z.1.level >= 5) {
+            break;
+        }
+        // SAFETY: on the game's script thread, the native checked (`install`); no time to wait.
+        unsafe { native(base, EVOLVE, &[who, 0, 0]) };
+    }
+    if up > 0 {
+        for (at, z) in zones_of(sheet) {
+            if let Some(float) = mem::u32(at + 0xc).map(f32::from_bits).filter(|f| (0.0..=1.0).contains(f)) {
+                // SAFETY: as above, with the value the game itself keeps for the zone.
+                unsafe { native(base, ZONE_LEVEL, &[who, u64::from(z.hash), u64::from(float.to_bits())]) };
+            }
+        }
+    }
+    say(format_args!("test: {}'s dirt from {before} to {}{}", NAMES[lead], levels(), if wash { ", washed by the game's _RESET_PERSCHAR_DIRT" } else { ", by the game's _EVOLVE_PERSCHAR_DIRT_LEVELS" }));
 }
 
 fn mend(base: usize, lead: usize) {
@@ -1007,6 +1076,17 @@ mod tests {
         lists[list + 0x78..][..2].copy_from_slice(&8u16.to_le_bytes());
         assert_eq!(person_of(sheets_at + lucia, lists_at), None);
         drop((sheets, lists, outfits, pairs, people));
+    }
+
+    /// What the test build's wash calls, in the game's file. `GAME_EXE=... cargo test --features trial`.
+    #[cfg(feature = "trial")]
+    #[test]
+    fn the_wash_is_as_read() {
+        let Ok(path) = std::env::var("GAME_EXE") else { return };
+        let exe = std::fs::read(path).unwrap();
+        let code = |at: usize, n: usize| &exe[at - 0x1000 + 0x400..][..n];
+        assert_eq!(code(RESET, RESET_CODE.len()), RESET_CODE);
+        assert_eq!(code(RESET_STEP.0, 7), RESET_STEP.1);
     }
 
     /// The call's layout.

@@ -233,7 +233,7 @@ const MANDYS_FIRST: u32 = 0xf95f_2035;
 
 /// Whether a hairstyle is one only the mod puts in a save: no menu of the game's has it.
 fn the_mods(item: u32) -> bool {
-    item == OURS || item == MANDYS_FIRST || TRIED.contains(&item)
+    item == OURS || item == MANDYS_FIRST
 }
 
 /// The hairstyle noted as Lucia's own. The outer `None`: the file was not read yet.
@@ -688,7 +688,7 @@ mod tests {
         assert_eq!(t(false, &[stand], &[], None), Turn::Nothing);
         assert_eq!(t(false, &[other], &[], Some(hers)), Turn::Nothing);
         // The mod's in the save: left while someone else is played, given back once she is herself.
-        for ours in [OURS, TRIED[0], TRIED[1], stand] {
+        for ours in [OURS, stand] {
             assert_eq!(t(false, &[ours], &[ours], Some(hers)), Turn::Nothing);
             assert_eq!(t(true, &[ours], &[], Some(hers)), Turn::Back(hers));
             assert_eq!(t(true, &[hers], &[ours], Some(hers)), Turn::Back(hers));
@@ -696,7 +696,7 @@ mod tests {
         }
         // As kept in the file: only one of Lucia's.
         assert_eq!(read_note("96aa2f0d\r\n"), Some(hers));
-        for no in ["", "hair", "8f9032d6", "140a2f46", "f95f2035", "f7d5f3de", "12345678"] {
+        for no in ["", "hair", "8f9032d6", "f95f2035", "f7d5f3de", "12345678"] {
             assert_eq!(read_note(no), None, "{no}");
         }
         // On her own body again, in place of her default look's.

@@ -114,15 +114,15 @@ fn parse(text: &str) -> Option<Counts> {
     Some(c)
 }
 
-/// Trial 11: the four switches on the Options tab of the mod's own menu, for the settings `names`,
-/// `map_letter`, `fitness` and `anim_own` of protagonist-swap.ini. They are in the file of the resets: what
+/// Trial 11: the switches on the Options tab of the mod's own menu, for the settings `names`,
+/// `map_letter`, `fitness` and `anim_own` of protagonist-swap.ini, and (1.1.0) "Uninstall", for `mod`. They are in the file of the resets: what
 /// each was turned to (`"sw_names":false`) and, written after it, how many times it was turned
 /// (`"sw_names_n":3`). How the settings are is told to the menu in the mod's page of memory
 /// (`tile::switches`), so the menu also shows what was written in the ini by hand.
 pub mod switches {
     use super::page::Switch;
 
-    pub const ALL: [(Switch, &str); 4] = [(Switch::Names, "names"), (Switch::MapLetter, "map_letter"), (Switch::Fitness, "fitness"), (Switch::AnimOwn, "anim_own")];
+    pub const ALL: [(Switch, &str); 5] = [(Switch::Names, "names"), (Switch::MapLetter, "map_letter"), (Switch::Fitness, "fitness"), (Switch::AnimOwn, "anim_own"), (Switch::Mod, "mod")];
 
     /// How many times each was turned, and to what (`None`: never, or not told).
     pub type Turned = [(u64, Option<bool>); ALL.len()];
@@ -191,10 +191,12 @@ pub mod switches {
         #[test]
         fn what_the_menu_writes() {
             let text = r#"{"partner":"kat","reset_lucia_hair":3,"seq":17,"sw_map_letter":false,"sw_map_letter_n":2,"sw_names":true,"sw_names_n":1.0}"#;
-            assert_eq!(parse(text), Some([(1, Some(true)), (2, Some(false)), (0, None), (0, None)]));
+            assert_eq!(parse(text), Some([(1, Some(true)), (2, Some(false)), (0, None), (0, None), (0, None)]));
             assert_eq!(parse(r#"{"partner":"kat","seq":1}"#), Some(Turned::default()));
             assert_eq!(parse(r#"{"sw_names":true,"#), None);
-            // The menu has the four by the same names.
+            assert_eq!(parse(r#"{"sw_mod":false,"sw_mod_n":1}"#).unwrap()[4], (1, Some(false)));
+            // The menu has them by the same names, and nothing of Mandy's ReLove's page.
+            assert!(!include_str!("../menu/recast.luau").contains("mandys_relove"));
             let script = include_str!("../menu/recast.luau");
             for (_, name) in ALL {
                 assert!(script.contains(&format!("key = \"{name}\"")), "{name}");
@@ -263,6 +265,8 @@ pub mod page {
         MapLetter,
         AnimOwn,
         Fitness,
+        /// The mod itself, on the mod's own menu alone: from the next load (`removal`).
+        Mod,
     }
 
     impl Asked {

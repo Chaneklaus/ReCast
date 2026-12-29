@@ -48,6 +48,8 @@ impl Event {
 
     /// She is dressed in `look`, made of the outfit asked for.
     pub fn dressed(&mut self, look: usize, asked: Clothes, made: Clothes, whole: bool, now: Instant) {
+        // One with no garment (the shower's) is never kept on over the clothes asked for after it.
+        let whole = whole && !asked.is_empty();
         let new = [asked, made];
         if new[1] == self.worn[1] {
             return;
@@ -80,6 +82,18 @@ mod tests {
     }
     fn after(t: Instant, ms: u64) -> Instant {
         t + Duration::from_millis(ms)
+    }
+
+    /// The shower's outfit, with no garment: what he wore before it goes on again as soon as it is asked for.
+    #[test]
+    fn the_shower_is_over_at_once() {
+        let (mut e, t) = (Event::new(), Instant::now());
+        e.starts(save());
+        e.dressed(7, Vec::new(), Vec::new(), true, t);
+        assert_eq!((e.look(), e.instead(&save(), false, after(t, 500), |_| true)), (None, None));
+        e.dressed(8, save(), save(), false, after(t, 500));
+        e.dressed(9, sleep(), sleep(), true, after(t, 900));
+        assert_eq!(e.instead(&save(), false, after(t, 1000), |_| true), Some(9));
     }
 
     /// 2026-12-15 11:53:36 to 11:53:38, as logged: the save's, the event's, the save's three times.

@@ -48,8 +48,8 @@ const EACH: usize = 0x18;
 pub const OURS: u32 = 0x8f90_32d6;
 /// Its name in the game's texts: shown as Mandy's (`called`).
 pub const LABEL: u32 = 0xd7f1_550b;
-/// Those of test g, a short one ("Straight Lob & Wide Headband") and "High Twin Buns": in no list any
-/// more, and still Mandy's own hair where they were saved.
+/// "Straight Lob & Wide Headband" and "High Twin Buns", in none of the game's lists. Other mods' salons sell
+/// them: they go on her as any other.
 pub const TRIED: [u32; 2] = [0x140a_2f46, 0x0ed3_b80b];
 /// The variants of Mandy's hairstyles.
 const PLAIN: u32 = 0x44e2_1c90;
@@ -76,8 +76,8 @@ fn beards(lead: usize) -> Vec<u32> {
 
 /// The game's make-up that stands for Mandy's own.
 pub const MAKEUP: u32 = 0x1b3f_cbdd;
-/// The item whose texts are shown for `MAKEUP`, renamed "Mandy Default" (or whoever she is).
-const MAKEUP_NAMED: u32 = 0x184f_a700;
+/// The item whose texts are shown for `BARE`: the game's "No Makeup". (`MAKEUP` has those of `OURS`.)
+const BARE_NAMED: u32 = 0x184f_a700;
 /// The one that stands for a woman's own look without make-up: in no list of the game's either, with a picture
 /// and no name. Its price is made free as that one's (`free`).
 pub const BARE: u32 = 0x5549_e0bc;
@@ -105,19 +105,18 @@ fn played() -> Option<usize> {
 }
 
 /// What is said after her name in a text of `labels`: her own look's hair and make-up, and none. `BARE` has no
-/// name of its own: it is shown with that of a hairstyle no list has any more (its item's name is the text's).
+/// name of its own (`BARE_NAMED`).
 pub fn named(label: u32) -> Option<&'static str> {
     match label {
-        LABEL | MAKEUP_NAMED => Some("Default"),
+        LABEL => Some("Default"),
         BARE_NAMED => Some("No Makeup"),
         _ => None,
     }
 }
-const BARE_NAMED: u32 = TRIED[0];
 
 /// The texts of `named`.
 pub fn labels() -> impl Iterator<Item = u32> {
-    [LABEL, MAKEUP_NAMED, BARE_NAMED].into_iter()
+    [LABEL, BARE_NAMED].into_iter()
 }
 
 /// The piece Mandy wears for one chosen: her own hairstyle for one that stands for it, else the same. On
@@ -442,7 +441,7 @@ fn told_his(asked: u32) -> u32 {
 /// The item whose texts are to be given: "<their name> Default" (`called`) for what stands for the look's own.
 fn texts_of(item: u32, played: impl FnOnce() -> Option<usize>) -> u32 {
     let (lead, named) = match item {
-        MAKEUP => (0, MAKEUP_NAMED),
+        MAKEUP => (0, OURS),
         BARE => (0, BARE_NAMED),
         looks::JASONS_HAIR | looks::JASONS_BEARD => (1, OURS),
         _ => return item,
@@ -559,7 +558,11 @@ mod tests {
         assert!(with_ours(&list(&[0xee50_91b3, 0x0b87_cc21, 0x515a_57c5]), &[OURS], Part::Hair).is_none());
         assert!(with_ours(&[], &[OURS], Part::Hair).is_none());
         // Mandy has her own hair in its place.
-        assert!(style::chosen(&[(OURS, 0x44e2_1c90), (TRIED[0], 0x44e2_1c90)], &[], false).is_empty());
+        assert!(style::chosen(&[(OURS, 0x44e2_1c90)], &[], false).is_empty());
+        // These are the game's.
+        for item in TRIED {
+            assert_eq!(style::chosen(&[(item, PLAIN)], &[], false), [(item, PLAIN)]);
+        }
     }
 
     /// Several are added at once, each only once.
@@ -612,8 +615,8 @@ mod tests {
         // The others keep the game's names.
         assert_eq!(named(0xdd71_e0f4), None);
         assert_eq!(named(0x1234_5678), None);
-        assert_eq!(labels().collect::<Vec<_>>(), [LABEL, MAKEUP_NAMED, TRIED[0]]);
-        assert_eq!(named(TRIED[0]), Some("No Makeup"));
+        assert_eq!(labels().collect::<Vec<_>>(), [LABEL, BARE_NAMED]);
+        assert_eq!((named(BARE_NAMED), named(TRIED[0])), (Some("No Makeup"), None));
     }
 
     /// Trial 12: any other woman has her default, then her own of the table, and nothing of Mandy's.
@@ -659,7 +662,7 @@ mod tests {
                 assert_eq!((hair.len(), makeup.len()), (1 + l.hair.len(), 1 + l.makeup.len()));
                 assert_eq!((hair[0], makeup[0]), (OURS, MAKEUP));
                 assert!(hair.iter().all(|h| style::part(*h) == Some(Part::Hair) && !TRIED.contains(h) && *h != tile_mannequin()), "{who}");
-                assert!(makeup.iter().all(|m| style::part(*m) == Some(Part::Makeup) && *m != MAKEUP_NAMED), "{who}");
+                assert!(makeup.iter().all(|m| style::part(*m) == Some(Part::Makeup) && *m != BARE_NAMED), "{who}");
                 for (all, list) in [(&hair, [0x1d01_3211, 0xf37f_3a4b]), (&makeup, [0xee50_91b3, 0x515a_57c5])] {
                     assert!((0..all.len()).all(|i| !all[..i].contains(&all[i])), "{who}");
                     let kind = style::part(all[0]).unwrap();
@@ -714,7 +717,7 @@ mod tests {
         for item in [MAKEUP, BARE] {
             assert_eq!([Some(1), None].map(|p| texts_of(item, || p)), [item, item]);
         }
-        assert_eq!([MAKEUP, BARE].map(|i| texts_of(i, || Some(0))), [MAKEUP_NAMED, TRIED[0]]);
+        assert_eq!([MAKEUP, BARE].map(|i| texts_of(i, || Some(0))), [OURS, BARE_NAMED]);
     }
 
     /// The lengths in Jason's place: his own are never locked, nor lock the game's; those keep their own.
@@ -840,10 +843,10 @@ mod tests {
         assert!(with_ours(&ours, &[MAKEUP], Part::Makeup).is_none());
         assert!(with_ours(&list(&[0x1d01_3211, 0xf37f_3a4b]), &[MAKEUP], Part::Makeup).is_none());
         assert!(is_ours(0, MAKEUP) && !OFFERED.contains(&MAKEUP));
-        assert_eq!(texts_of(MAKEUP, || Some(0)), MAKEUP_NAMED);
+        assert_eq!(texts_of(MAKEUP, || Some(0)), OURS);
         assert_eq!(texts_of(MAKEUP, || None), MAKEUP);
         assert_eq!(texts_of(0xee50_91b3, || Some(0)), 0xee50_91b3);
-        assert_eq!(named(MAKEUP_NAMED), Some("Default"));
+        assert_eq!(named(BARE_NAMED), Some("No Makeup"));
     }
 
     /// Only a price of the expected kind is changed.

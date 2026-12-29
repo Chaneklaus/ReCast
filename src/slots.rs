@@ -40,10 +40,16 @@ static GAME: AtomicUsize = AtomicUsize::new(0);
 
 /// Checks the lookup's bytes; without it only the tables tell.
 pub fn install(base: usize) -> bool {
-    let mut found = [0u8; 10];
-    let right = mem::bytes(base + ITEM_DEF + 3, &mut found) && found == ITEM_DEF_TAIL;
+    let mut found = [0u8; 13];
+    let right = mem::bytes(base + ITEM_DEF, &mut found) && is_lookup(&found);
     GAME.store(if right { base } else { 0 }, Relaxed);
     right
+}
+
+/// The lookup's first bytes: the game's own, or with another mod's jump (5 bytes, over its first two
+/// instructions and part of the third) in front of it.
+fn is_lookup(found: &[u8; 13]) -> bool {
+    found[3..] == ITEM_DEF_TAIL || found[0] == 0xE9 && found[7..] == ITEM_DEF_TAIL[4..]
 }
 
 /// A piece's slot, its parent's where it names none. `None`: not known. Game's thread only.
@@ -103,5 +109,24 @@ pub fn what(piece: u32) -> Is {
         Some(slot) if CLOTHES.binary_search(&slot).is_ok() => Is::Clothes,
         Some(slot) if !EITHER.contains(&slot) => Is::Person,
         _ => Is::Either,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_lookup_behind_a_jump() {
+        let game = [0x0f, 0xb6, 0xc1, 0x48, 0x8d, 0x0c, 0x40, 0xc1, 0xe1, 0x04, 0x48, 0x03, 0x0d];
+        assert!(is_lookup(&game));
+        let mut jumped = game;
+        jumped[..5].copy_from_slice(&[0xe9, 0x11, 0x22, 0x33, 0x44]);
+        assert!(is_lookup(&jumped));
+        // Other bytes: neither a jump with the rest changed nor the rest without the jump.
+        let (mut broken, mut other) = (jumped, game);
+        broken[7] ^= 1;
+        other[3..7].copy_from_slice(&[0x11, 0x22, 0x33, 0x44]);
+        assert!(!is_lookup(&broken) && !is_lookup(&other) && !is_lookup(&[0; 13]));
     }
 }

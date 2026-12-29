@@ -37,7 +37,9 @@ mod orders;
 mod others;
 mod ours;
 mod people;
+mod picked;
 mod remembered;
+mod removal;
 mod roster;
 mod settings;
 mod shapes;
@@ -46,6 +48,8 @@ mod slots;
 mod states;
 mod style;
 mod tile;
+#[cfg(feature = "trial")]
+mod trial;
 mod waist;
 mod waistrigs;
 mod wears;
@@ -74,7 +78,10 @@ use windows_sys::Win32::Foundation::{GetLastError, ERROR_ALREADY_EXISTS};
 use windows_sys::Win32::System::Threading::{CreateMutexW, CreateThread, GetCurrentProcess, GetCurrentProcessId};
 
 
-const VERSION: &str = "ReCast 1.0.0";
+#[cfg(not(feature = "trial"))]
+const VERSION: &str = "ReCast 1.1.0";
+#[cfg(feature = "trial")]
+const VERSION: &str = "ReCast 1.1.0 (test build, with Test Dirt, Test Wash and Test Muscle)";
 
 /// The game this is for: game_scarlett_master.exe of the Xbox version 1.0.2.1, by its PE header.
 const GAME_MACHINE: u16 = 0x8664;
@@ -173,6 +180,7 @@ unsafe extern "C" fn vise_tick(_user: *mut c_void, _seconds: f64) {
     called::frame(true);
     // Reads Lucia's exercise stats; must run on the game's script thread.
     fitness::frame();
+    removal::frame();
 }
 
 #[no_mangle]

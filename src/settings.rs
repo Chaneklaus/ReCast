@@ -192,27 +192,42 @@ fn take_switches() {
     static SEEN: Mutex<crate::orders::switches::Orders> = Mutex::new(crate::orders::switches::Orders::new());
     let turned = SEEN.lock().unwrap_or_else(|e| e.into_inner()).take(crate::orders::switches::read());
     for (which, on) in turned {
-        let (setting, what) = setting_of(which);
+        let Some((setting, what)) = setting_of(which) else {
+            turn_mod(on);
+            continue;
+        };
         let was = setting.swap(on, Relaxed);
         let saved = was == on || save_soon();
         crate::log(&format!("menu: {what} turned {} in the menu{}", if on { "ON" } else { "OFF" }, if saved { "" } else { ", but protagonist-swap.ini could not be written: it goes back to what the file says" }));
     }
 }
 
-/// The setting a switch is for, and its name in the file.
-fn setting_of(which: crate::orders::page::Switch) -> (&'static AtomicBool, &'static str) {
-    match which {
+/// The setting a switch is for, and its name in the file. `None`: the mod itself (`turn_mod`).
+fn setting_of(which: crate::orders::page::Switch) -> Option<(&'static AtomicBool, &'static str)> {
+    Some(match which {
         crate::orders::page::Switch::Names => (&NAMES, "names"),
         crate::orders::page::Switch::MapLetter => (&MAP_LETTER, "map_letter"),
         crate::orders::page::Switch::AnimOwn => (&ANIM_OWN, "anim_own"),
         crate::orders::page::Switch::Fitness => (&FITNESS, "fitness"),
-    }
+        crate::orders::page::Switch::Mod => return None,
+    })
 }
 
 /// A session starts: the two are who the file and the menu say by now. Never the same character for
 /// both: the game would take every ped of that model for either lead (`known`, the model's record
 /// lent to both). Lucia's choice is kept and Jason is himself, said in the log.
 pub fn session_starts() {
+    let turned = {
+        let _held = TURNING.lock().unwrap_or_else(|e| e.into_inner());
+        let next = NEXT.swap(0, Relaxed);
+        if next != 0 {
+            RESTORE.store(next == 1, Relaxed);
+        }
+        next
+    };
+    if turned != 0 {
+        crate::log(&format!("menu: a session starts: the mod is {} from here on", if turned == 1 { "OFF" } else { "ON" }));
+    }
     for lead in 0..LEADS {
         CHARACTER[lead].store(WANTED[lead].load(Relaxed), Relaxed);
     }
@@ -268,6 +283,46 @@ static LOOK: [AtomicUsize; LEADS] = [AtomicUsize::new(0), AtomicUsize::new(0)];
 /// Lucia herself does not), Jason's 1.
 static WARDROBE: [AtomicU8; LEADS] = [AtomicU8::new(2), AtomicU8::new(1)];
 static RESTORE: AtomicBool = AtomicBool::new(false);
+/// "Uninstall" pressed in the menu (`removal`): off (1) or on (2) from the next load, and so in the file already.
+static NEXT: AtomicU8 = AtomicU8::new(0);
+/// Held while the two change together: the file is read on the mod's thread, a session starts on the game's.
+static TURNING: Mutex<()> = Mutex::new(());
+
+/// What the file says of the mod: whether it is off now, and what still waits for a load.
+fn mod_read(off: bool, restore: bool, next: u8) -> (bool, u8) {
+    match (next, off) {
+        (1, true) | (2, false) => (restore, next),
+        // Changed by hand since: as the file says, at once.
+        _ => (off, 0),
+    }
+}
+
+/// Whether the file is to say that the mod is off.
+fn off_in_file() -> bool {
+    match NEXT.load(Relaxed) {
+        1 => true,
+        2 => false,
+        _ => restore(),
+    }
+}
+
+/// What waits for a load once the mod is to be `on`, `restore` as it is now (0: it is so already).
+fn next_of(on: bool, restore: bool) -> u8 {
+    if restore != on { 0 } else { 1 + u8::from(on) }
+}
+
+/// The mod off, or on again, from the next load. Called with [`FILE`] held, right after the file was read.
+fn turn_mod(on: bool) {
+    {
+        let _held = TURNING.lock().unwrap_or_else(|e| e.into_inner());
+        NEXT.store(next_of(on, restore()), Relaxed);
+    }
+    let saved = save_soon();
+    crate::log(&format!("menu: {} pressed: the mod is {} from the next load on{}", if on { "Turn the Mod On Again" } else { "Uninstall" }, if on { "ON" } else { "OFF" }, if saved { "" } else { ", but protagonist-swap.ini could not be written: it stays as the file says" }));
+    if !saved {
+        crate::removal::tell(crate::removal::Notice::NotWritten);
+    }
+}
 /// "Swap places" (alpha 1.3): the character a lead plays as is shown as that lead wherever the
 /// game has them, so that no scene shows the same character twice. On by default in the
 /// Mandy-only build (Mandy's own story scenes show Lucia in her place).
@@ -477,7 +532,7 @@ pub fn swap_places() -> bool {
 
 const HEAD: &str = "\
 ; ReCast, from the Protagonist Swap mod. Its menu (F3 in the game) writes here too. Read again every second while the game runs: edit, save, it applies.
-; mod: on, or off (both leads as the game has them; set off, save and load once before removing the mod).
+; mod: on, or off (both leads as the game has them). Before removing the mod, press Uninstall in its menu: see Removing the mod in the README.
 ; lucia: mandy, vicki, valentina, andrea, nicole, petra, kat, roxy, baeluxe, selina, any other story character's id (as the menu names it), or lucia (herself), applied at the next load.   lucia_look: Mandy's outfit, from 0 (she has 9).
 ; wardrobe: off (always the look above) or on (the game's wardrobe, barber and shops on Mandy).
 ; lucia_clothes: on, Lucia's own outfits (the save's, the story's) go on Mandy's body, clothes only (needs wardrobe = on); off, Mandy's own outfit in their place.
@@ -511,7 +566,7 @@ fn text_now() -> String {
     let head: String = HEAD.lines().map(|l| format!("{l}\r\n")).collect();
     format!(
         "{head}mod = {}\r\nlucia = {}\r\nlucia_look = {}\r\nwardrobe = {}\r\nlucia_clothes = {}\r\nlucia_hair = {}\r\njason = {}\r\njason_look = {}\r\njason_wardrobe = {}\r\njason_hair = {}\r\nswap_places = {}\r\nmap_letter = {}\r\nnames = {}\r\nankle_monitor = {}\r\nlucia_was_swapped = {}\r\njason_was_swapped = {}\r\nlucia_body = {}\r\njason_model = {}\r\nlucia_known = {}\r\nlucia_more = {}\r\nlucia_skip = {}\r\nmenu_seq = {}\r\nanim_own = {}\r\nanim_walk = {}\r\nanim_walk_style = {}\r\nanim_moods = {}\r\nanim_water = {}\r\nanim_extra = {}\r\nanim_special = {}\r\nanim_build = {}\r\nanim_own_gestures = {}\r\nfitness = {}\r\n",
-        if restore() { "off" } else { "on" },
+        if off_in_file() { "off" } else { "on" },
         wanted(0).id,
         look(0),
         if wardrobe(0) == Wardrobe::Off { "off" } else { "on" },
@@ -598,7 +653,12 @@ pub fn reload() -> Option<String> {
         let number = v.parse::<usize>().ok().filter(|n| *n < 64);
         let named = |lead: usize| placed(lead, &v);
         match k.as_str() {
-            "mod" => RESTORE.store(matches!(v.as_str(), "off" | "0"), Relaxed),
+            "mod" => {
+                let _held = TURNING.lock().unwrap_or_else(|e| e.into_inner());
+                let (off, next) = mod_read(matches!(v.as_str(), "off" | "0"), restore(), NEXT.load(Relaxed));
+                RESTORE.store(off, Relaxed);
+                NEXT.store(next, Relaxed);
+            }
             "wardrobe" | "lucia_wardrobe" => WARDROBE[0].store(
                 match v.as_str() {
                     // "on" is what "auto" was (and "auto" is still read): the menu has
@@ -704,6 +764,8 @@ pub fn reload() -> Option<String> {
     }
     take_orders();
     take_switches();
+    #[cfg(feature = "trial")]
+    crate::trial::take();
     // A file of an earlier version, or one written by hand, with a character for Lucia: she has
     // played as someone else. Kept in the file from here on.
     for lead in 0..LEADS {
@@ -738,8 +800,11 @@ pub fn resets() {
     if let Some((which, on)) = asked.switch {
         turn(which, on);
     }
-    crate::tile::switches(names(), map_letter(), fitness(), anim_own());
+    crate::tile::switches(names(), map_letter(), fitness(), anim_own(), off_in_file());
+    crate::removal::watch();
     crate::tile::chosen([wanted(0).id, wanted(1).id], MENU_SEQ.load(Relaxed));
+    #[cfg(feature = "trial")]
+    crate::trial::tell();
     if asked.any() {
         let done = asked.able(!restore(), mandy(0));
         let what = match (asked.hair, asked.outfit) {
@@ -762,7 +827,7 @@ pub fn resets() {
 /// 1.3.5: a switch turned on the page in VISE's menu: from the next frame, and kept in the file.
 /// Also while the mod is off: it is only a setting.
 fn turn(which: crate::orders::page::Switch, on: bool) {
-    let (setting, what) = setting_of(which);
+    let Some((setting, what)) = setting_of(which) else { return };
     change(what, if on { "ON" } else { "OFF" }, || setting.store(on, Relaxed));
 }
 
@@ -856,6 +921,21 @@ mod tests {
         // Andy is a woman by her body, whatever the name says: Lucia's place, and nothing of Jason's.
         let andy = crate::everyone::ALL.iter().find(|c| c.0 == "andy").unwrap();
         assert!(andy.3 == b'f' && crate::looks::of(0, andy.2).is_some() && crate::looks::of(1, andy.2).is_none());
+    }
+
+    /// "Uninstall" waits for a load with the file already off, and what is written by hand meanwhile holds at once.
+    #[test]
+    fn the_mod_goes_off_at_the_next_load() {
+        // On, and pressed: off at the next load; pressed again before it: nothing waits.
+        assert_eq!((next_of(false, false), next_of(true, false)), (1, 0));
+        assert_eq!((next_of(true, true), next_of(false, true)), (2, 0));
+        for (on, restore, next) in [(false, false, 1), (true, true, 2)] {
+            // The file as the button left it: as before until the load.
+            assert_eq!(mod_read(!on, restore, next), (restore, next));
+            assert_eq!(mod_read(on, restore, next), (on, 0));
+        }
+        assert_eq!((mod_read(true, false, 0), mod_read(false, true, 0)), ((true, 0), (false, 0)));
+        assert!(text_now().contains("\r\nmod = on\r\n"));
     }
 
     /// 1.3.5: only a file without the new settings is written again; a comment that names them is none.

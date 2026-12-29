@@ -47,12 +47,12 @@ const FREE_STOP_BYTES: [u8; 6] = [0xCC, 0xE9, 0x6B, 0xFF, 0xFF, 0xFF];
 
 /// The page: "MNDY", 2, a field of 1.3.3's picture (0), at +12 1 once a picture can be given back
 /// (`frees`), and how the page's switches are: 4, with 1 when `names` is on, 2 when `map_letter` is, 8
-/// when `fitness` is and 16 when `anim_own` is (0: not said yet). At +20: 64, with 1 to
+/// when `fitness` is, 16 when `anim_own` is and 32 when the mod is off or will be from the next load (0: not said yet). At +20: 64, with 1 to
 /// 16 for the switches of the animations (`anim::step`), 32 for the gestures
 /// and 128 for the special walks; at +24 the walk chosen (0: auto), at +28 the one in use (0: none yet). At
 /// +32 and +64 the ids of who is chosen for Lucia and for Jason, at +96 the menu's count they are from, and
 /// at +100 1 once they are said (`chosen`). From
-/// +0x200 on, the pictures of ours the menu's script is to load (`ours`).
+/// +0x200 on, the pictures of ours the menu's script is to load (`ours`). At `NOTICE`, what the player is to be told.
 pub const PAGE: usize = 0x4d52_4c00_0000;
 const MARK: u32 = 0x5944_4e4d;
 
@@ -136,12 +136,27 @@ fn make_board() {
 }
 
 /// How the switches of the mod's page and of its menu are to be shown (`settings::resets`).
-pub fn switches(names: bool, map_letter: bool, fitness: bool, anim_own: bool) {
+pub fn switches(names: bool, map_letter: bool, fitness: bool, anim_own: bool, off: bool) {
     let board = BOARD.load(Relaxed);
     if board != 0 {
         // SAFETY: our page, never freed.
-        unsafe { (*((board + 16) as *const AtomicU32)).store(4 | u32::from(names) | u32::from(map_letter) << 1 | u32::from(fitness) << 3 | u32::from(anim_own) << 4, Relaxed) };
+        unsafe { (*((board + 16) as *const AtomicU32)).store(4 | u32::from(names) | u32::from(map_letter) << 1 | u32::from(fitness) << 3 | u32::from(anim_own) << 4 | u32::from(off) << 5, Relaxed) };
     }
+}
+
+/// What the player is told (`removal`): how many were told, for how many seconds and the words, a zero after them.
+pub const NOTICE: usize = PAGE + 0xc00;
+const WORDS: usize = 120;
+
+pub fn notice(count: u32, seconds: u32, words: &str) {
+    if mem::u32(NOTICE) == Some(count) {
+        return;
+    }
+    let mut text = [0u8; WORDS];
+    let n = words.len().min(WORDS - 1);
+    text[..n].copy_from_slice(&words.as_bytes()[..n]);
+    // The count last: the script reads the rest when it changes.
+    let _ = write(NOTICE + 8, &text) && write(NOTICE + 4, &seconds.to_le_bytes()) && write(NOTICE, &count.to_le_bytes());
 }
 
 /// Who is chosen for Lucia and for Jason (`settings::resets`), and the menu's count taken last: the menu shows
@@ -235,14 +250,22 @@ mod tests {
         board();
         let read = || [0, 4, 8, 12, 16].map(|i| mem::u32(PAGE + i));
         assert_eq!(read(), [Some(MARK), Some(2), Some(0), Some(0), Some(0)]);
-        switches(false, true, false, false);
+        switches(false, true, false, false, false);
         assert_eq!(read(), [Some(MARK), Some(2), Some(0), Some(0), Some(6)]);
         // Her training is bit 8, her animations 16.
-        switches(true, false, true, false);
+        switches(true, false, true, false, false);
         assert_eq!(read()[4], Some(13));
-        switches(true, false, false, true);
+        switches(true, false, false, true, false);
         assert_eq!(read()[4], Some(21));
-        switches(false, true, false, false);
+        switches(true, false, false, true, true);
+        assert_eq!(read()[4], Some(53));
+        switches(false, true, false, false, false);
+        // What is told: beyond the pictures, cut to its place, the same count only once.
+        notice(3, 5, &"a".repeat(300));
+        notice(3, 9, "b");
+        let mut words = [0u8; WORDS];
+        assert!(NOTICE >= PAGE + 0x200 + 2064 && mem::bytes(NOTICE + 8, &mut words) && words[..WORDS - 1].iter().all(|c| *c == b'a') && words[WORDS - 1] == 0);
+        assert_eq!((mem::u32(NOTICE), mem::u32(NOTICE + 4)), (Some(3), Some(5)));
         anim_board(64 | 1 | 32, 0, 3);
         assert_eq!([20, 24, 28].map(|i| mem::u32(PAGE + i)), [Some(97), Some(0), Some(3)]);
         assert_eq!(read()[4], Some(6));
@@ -275,6 +298,7 @@ mod tests {
         assert!(!script.contains("picture_load"));
         // The mod's own menu reads it too, and loads and gives back pictures by it.
         let menu = include_str!("../menu/recast.luau");
+        assert!(menu.contains(&format!("0x{NOTICE:012X}, {}", 8 + WORDS)));
         for needed in [format!("0x{PAGE:012X}"), format!("0x{MARK:08X}")] {
             assert!(menu.contains(&needed), "{needed}");
         }

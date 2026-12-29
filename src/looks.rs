@@ -317,7 +317,7 @@ impl Looks {
     }
 
     /// The part of a man's hair or beard a piece is, his own or on sale at the barber's.
-    fn part_him(&self, piece: u32) -> Option<Part> {
+    pub fn part_him(&self, piece: u32) -> Option<Part> {
         self.part(piece).or_else(|| barbers(piece)).or_else(|| looks_men::JASONS_COLORS.iter().find(|j| j.0 == piece).map(|j| j.1))
     }
 

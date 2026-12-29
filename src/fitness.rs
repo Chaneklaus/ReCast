@@ -10,7 +10,7 @@
 //! locals, which may allocate here. `step` writes to the log on the mod's thread.
 
 use std::ptr::{read_volatile, write_volatile};
-use std::sync::atomic::{AtomicBool, AtomicI64, AtomicI8, AtomicU16, AtomicU32, AtomicU64, AtomicU8, AtomicUsize, Ordering::Relaxed};
+use std::sync::atomic::{AtomicBool, AtomicI64, AtomicI8, AtomicU16, AtomicU32, AtomicU64, AtomicU8, AtomicUsize, Ordering::{Acquire, Relaxed, Release}};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
@@ -198,7 +198,7 @@ enum Shape {
     Hers,
     /// Lucia's muscle as it is: the fallback without the game's lists as expected.
     Lucias,
-    /// Untrained: only the skin's relief shows.
+    /// Untrained: the exercise piece gives no shape. Hers with the switch off, where no relief shows either.
     Relief,
 }
 /// Pieces that would tell a shape in the list itself: none.
@@ -264,6 +264,9 @@ const READY_MANS: u16 = 1024;
 const SHAPE_THEIRS: u16 = 2048;
 
 static PLACED: AtomicBool = AtomicBool::new(false);
+/// The switch as `step` saw it last (0: not yet), and whether it was turned since `turned` was asked for each lead.
+static SWITCH: AtomicU8 = AtomicU8::new(0);
+static TURNED: [AtomicBool; settings::LEADS] = [const { AtomicBool::new(false) }; settings::LEADS];
 /// The mod is on and Lucia is Mandy, or has the very shape Mandy has: her hip width goes by what she wears, with the training switched off too.
 static HIPS: AtomicBool = AtomicBool::new(false);
 /// The game's lists are as `TAGS` says (`lists_as_read`): without that, `Shape::Lucias` and her own hip width.
@@ -543,6 +546,39 @@ pub fn the_leads(lead: usize, c: u32, who: Option<&str>) -> bool {
 /// A piece of the lead's exercise that is to stay on who is in their place (never the plain one).
 pub fn kept(lead: usize, c: u32) -> bool {
     step_for(lead, c).is_some()
+}
+
+/// Every piece that is `kept`.
+pub fn pieces(lead: usize) -> Vec<u32> {
+    STEPS[lead].iter().map(|s| s.piece).collect()
+}
+
+/// Whether the exercise is for whoever is in the lead's place, with the switch on or off.
+pub fn can_show(lead: usize) -> bool {
+    settings::mandy(lead) || told(lead, |s| &s.trains)
+}
+
+/// Whether "Training Shows" was turned, on or off, since this was last asked for this lead: the outfits made before are
+/// as it was.
+pub fn turned(lead: usize) -> bool {
+    TURNED[lead].swap(false, Acquire)
+}
+
+/// Whether `turned` would say so of either lead. Takes nothing.
+pub fn turn_waits() -> bool {
+    TURNED.iter().any(|t| t.load(Relaxed))
+}
+
+/// Whether the switch, `on` now, is not as it was seen `before`. What the run started with is no change.
+fn is_turn(before: u8, on: bool) -> bool {
+    before != 0 && before != 1 + u8::from(on)
+}
+
+/// Whether what a lead has on (`made`), of the outfit `asked`, is to be made again once the switch is turned: it has a
+/// piece of the exercise, or has not the one it is due.
+pub fn of_the_switch(lead: usize, made: &[(u32, u32)], asked: Option<&[(u32, u32)]>) -> bool {
+    let has = |pieces: &[(u32, u32)]| pieces.iter().any(|p| kept(lead, p.0));
+    has(made) || !holds_level(lead, made, true) || on(lead) && asked.is_some_and(has)
 }
 
 fn plausible(a: u64) -> bool {
@@ -1022,8 +1058,14 @@ unsafe extern "C" fn shape_entered(regs: *mut Regs) {
     let (training, hips) = (SEATS[0].active(), HIPS.load(Relaxed));
     // SAFETY: as above.
     let held = if training || hips || SEATS[1].active() { unsafe { worn_held(component) } } else { Held::default() };
-    let trained = training && held.trained();
-    let shape = if LISTS.load(Relaxed) { held.shape.unwrap_or(Shape::Hers) } else { Shape::Lucias };
+    let trained = (training || hips) && held.trained();
+    let shape = match LISTS.load(Relaxed) {
+        // The switch off: the exercise piece is still in what the game puts on her, so it gives no shape and hers stays
+        // whole. Without this it gave Lucia's muscle.
+        _ if !training => Shape::Relief,
+        true => held.shape.unwrap_or(Shape::Hers),
+        false => Shape::Lucias,
+    };
     Marks::set(SHAPE_LUCIAS, trained && shape == Shape::Lucias);
     Marks::set(SHAPE_RELIEF, trained && shape == Shape::Relief);
     Marks::set(SHAPE_TRAINED, trained);
@@ -1325,6 +1367,11 @@ fn stat_said(v: i64) -> String {
 /// Ten times a second, on the mod's thread.
 pub fn step() {
     switches();
+    // The switch itself, not who it shows on: the mod turned off is no turn of it. Told after `switches`.
+    let now = settings::fitness();
+    if is_turn(SWITCH.swap(1 + u8::from(now), Relaxed), now) && PLACED.load(Relaxed) {
+        TURNED.iter().for_each(|t| t.store(true, Release));
+    }
     let Ok(mut said) = SAID.lock() else { return };
     if said.at.is_some_and(|t| t.elapsed() < Duration::from_secs(1)) {
         return;
@@ -1493,6 +1540,28 @@ pub fn session_starts() {
         seat.level.store(0, Relaxed);
         seat.level_before.store(0, Relaxed);
     }
+    #[cfg(feature = "trial")]
+    crate::trial::session_starts();
+}
+
+/// The levels of muscle alone that the test button goes through.
+#[cfg(feature = "trial")]
+pub fn trial_levels(lead: usize) -> Vec<u32> {
+    STEPS[lead].iter().filter(|s| s.weight == 0).map(|s| s.piece).collect()
+}
+/// The piece of the level chosen with the button.
+#[cfg(feature = "trial")]
+fn trial_piece(lead: usize) -> Option<u32> {
+    trial_levels(lead).get(crate::trial::level(lead).checked_sub(1)?).copied()
+}
+/// The pieces the button has put on, a bit for each level: the game puts its next outfits together on what is worn,
+/// so one can come back in them.
+#[cfg(feature = "trial")]
+static TRIAL_PUT: [AtomicU8; settings::LEADS] = [const { AtomicU8::new(0) }; settings::LEADS];
+#[cfg(feature = "trial")]
+fn put_by_the_button(lead: usize, piece: u32) -> bool {
+    let put = TRIAL_PUT[lead].load(Relaxed);
+    piece != 0 && piece != SEATS[lead].own() && trial_levels(lead).iter().enumerate().any(|(i, p)| *p == piece && put & 1 << i != 0) && stats_of(lead, piece) != Some(true)
 }
 
 /// The level and the one before after an outfit that brings `brought` (its exercise pieces, in order) is asked
@@ -1519,6 +1588,9 @@ pub fn asked(lead: usize, pieces: &[(u32, u32)], theirs: bool) {
     if !theirs && brought.contains(&PLAIN[lead]) {
         return;
     }
+    // What the test button put on comes back in the game's outfits: not a level of the game's.
+    #[cfg(feature = "trial")]
+    let brought: Vec<u32> = brought.into_iter().filter(|p| *p == seat.level.load(Relaxed) || !put_by_the_button(lead, *p)).collect();
     let was = (seat.level.load(Relaxed), seat.level_before.load(Relaxed));
     let now = after(was, &brought, |p| stats_of(lead, p));
     if now != was {
@@ -1551,6 +1623,16 @@ fn of_level(now: u32, held: u32, own: u32) -> bool {
 /// What a list is to hold in place of what it does (`PLAIN`: none). `None`: it stays as it is.
 /// `ruled`: the outfit was put together by the game for the lead on the character's body (`wears`), not one of the story's.
 fn due(lead: usize, held: u32, ruled: bool) -> Option<u32> {
+    // The level of the test button stands for the game's, and none of the button's stays after it.
+    #[cfg(feature = "trial")]
+    if on(lead) {
+        if let Some(piece) = trial_piece(lead) {
+            return (held != piece).then_some(piece);
+        }
+        if put_by_the_button(lead, held) && level_now(lead) != Some(held) {
+            return Some(level_now(lead).unwrap_or(PLAIN[lead]));
+        }
+    }
     if !ruled {
         return None;
     }
@@ -1576,6 +1658,10 @@ fn with_level(lead: usize, all: Vec<(u32, u32)>, now: u32) -> Vec<(u32, u32)> {
 /// their own beside it: which of the two the game would keep is not known, and what theirs gives is given with the level's (G6).
 pub fn levelled(lead: usize, mut all: Vec<(u32, u32)>, ruled: bool) -> Vec<(u32, u32)> {
     let (held, own) = (exercise_of(lead, &all), SEATS[lead].own());
+    #[cfg(feature = "trial")]
+    if let Some(level) = crate::trial::level(lead).checked_sub(1) {
+        TRIAL_PUT[lead].fetch_or(1 << level, Relaxed);
+    }
     let Some(now) = due(lead, held, ruled) else {
         if own != 0 && held != 0 && held != own {
             all.retain(|p| p.0 != own);
@@ -1605,6 +1691,10 @@ pub fn holds_level(lead: usize, made: &[(u32, u32)], ruled: bool) -> bool {
 
 /// The part of a look's key for the level (0: the plain one, or not told): as `states::signature`.
 pub fn level_key(lead: usize) -> u64 {
+    #[cfg(feature = "trial")]
+    if let Some(piece) = trial_piece(lead) {
+        return u64::from(piece).wrapping_mul(0x5bd1_e995_7f4a_7c15);
+    }
     level_now(lead).filter(|p| *p != PLAIN[lead]).map_or(0, |p| u64::from(p).wrapping_mul(0x9e37_79b9_7f4a_7c15))
 }
 
@@ -1821,6 +1911,34 @@ pub(crate) mod tests {
         body_is(lead, if lead == 0 { MANDYS } else { NOBODYS }, 0);
         SEATS[lead].active.store(was.0, Relaxed);
         SEATS[lead].level.store(was.1, Relaxed);
+    }
+    /// The test button's levels in turn on Jason's place, and the game's own again, also when the game brings one back.
+    #[cfg(feature = "trial")]
+    #[test]
+    fn the_test_buttons_level() {
+        let _held = SWITCHES.lock().unwrap_or_else(|e| e.into_inner());
+        with_cal(|| {
+            let his = cals_look();
+            let count = |l: &[(u32, u32)]| l.iter().filter(|p| kept(1, p.0)).map(|p| p.0).collect::<Vec<_>>();
+            let own_key = level_key(1);
+            assert_eq!((trial_levels(0).len(), trial_levels(1).len()), (5, 3));
+            let mut keys = vec![own_key];
+            for (i, piece) in trial_levels(1).into_iter().enumerate() {
+                crate::trial::set_level(1, i as u8 + 1);
+                let made = levelled(1, his.clone(), false);
+                assert_eq!((count(&made), made.len()), (vec![piece], his.len() + 1));
+                assert!(holds_level(1, &made, true) && !holds_level(1, &his, true));
+                assert!(!keys.contains(&level_key(1)));
+                keys.push(level_key(1));
+                // The game's next outfit has it: no level of the game's.
+                asked(1, &made, true);
+                assert_eq!(level_now(1), None);
+                crate::trial::set_level(1, 0);
+                assert!(!holds_level(1, &made, true) && holds_level(1, &his, true));
+                assert_eq!((levelled(1, made, true), level_key(1)), (his.clone(), own_key));
+            }
+            TRIAL_PUT[1].store(0, Relaxed);
+        });
     }
     /// The game puts the piece of a level on a lead.
     pub(crate) fn at_level(lead: usize, piece: u32) {
@@ -2767,7 +2885,7 @@ pub(crate) mod tests {
             assert_eq!(hips_of(&with(&[]), 0x20), hers);
             for m in MUSCLE {
                 assert_eq!(hips_of(&with(&[m, cargo]), 0x20), narrow);
-                assert_eq!(shape_marked(), training.then_some(Shape::Hers));
+                assert_eq!(shape_marked(), Some(if training { Shape::Hers } else { Shape::Relief }));
                 assert_eq!(hips_of(&with(&[cargo, m]), 0x20), narrow);
                 assert_eq!(hips_of(&with(&[m, high]), 0x20), hers);
             }
@@ -2802,6 +2920,71 @@ pub(crate) mod tests {
         assert!(hips_said(HIPS_OWN).contains("her own, 0.6"));
 
         set(false, false, false);
+    }
+
+    /// Each lead is told of a turn of the switch once, and not of what the run started with.
+    #[test]
+    fn the_switch_turned() {
+        let _held = SWITCHES.lock().unwrap_or_else(|e| e.into_inner());
+        assert!(!is_turn(0, true) && !is_turn(0, false));
+        assert!(!is_turn(2, true) && !is_turn(1, false));
+        assert!(is_turn(2, false) && is_turn(1, true));
+        TURNED.iter().for_each(|t| t.store(true, Relaxed));
+        assert!(turned(0) && !turned(0) && turn_waits() && turned(1) && !turned(1) && !turn_waits());
+    }
+
+    /// What is made again at a turn: with a piece of the exercise on, or without the one it is due, for each lead.
+    #[test]
+    fn what_goes_by_the_switch() {
+        let _held = SWITCHES.lock().unwrap_or_else(|e| e.into_inner());
+        with_cal(|| {
+            let (his, two) = (cals_look(), 0x8595_c4c1);
+            let with = |piece: u32| his.iter().copied().chain([(piece, 0x44e2_1c90)]).collect::<Vec<_>>();
+            assert!(can_show(1) && !can_show(0));
+            // On: the outfit asked for has the piece and what was made with the switch off has not; or the level is known.
+            assert!(of_the_switch(1, &his, Some(&with(two))) && !of_the_switch(1, &his, Some(&his)) && !of_the_switch(1, &his, None));
+            at_level(1, two);
+            assert!(of_the_switch(1, &his, None));
+            // Off: only what has one on.
+            SEATS[1].active.store(false, Relaxed);
+            assert!(!of_the_switch(1, &his, Some(&with(two))) && of_the_switch(1, &with(two), None) && can_show(1));
+            // Lucia's are not his.
+            assert!(!of_the_switch(1, &with(LEVEL_4), None));
+        });
+    }
+
+    /// With the switch off, a trained Lucia's piece gives Mandy no shape and none of hers gives way. With the
+    /// mod off, or on Lucia's own body, the piece gives its own as in the game.
+    #[test]
+    fn the_switch_off_leaves_her_own_body() {
+        let _held = SWITCHES.lock().unwrap_or_else(|e| e.into_inner());
+        let hers = || MANDY_SHAPE.into_iter().chain(MANDY_WEIGHT).chain([MANDY_CALVES]);
+        SEATS[0].active.store(false, Relaxed);
+        for lists in [true, false] {
+            LISTS.store(lists, Relaxed);
+            for piece in MUSCLE.into_iter().chain(WEIGHT) {
+                HIPS.store(true, Relaxed);
+                shaped(&[MANDY_HEAD, MANDY_HIPS, MANDY_TORSO, piece, MANDY_LEGS]);
+                let l = lists_of(0x20);
+                assert_eq!(put_on(piece, &l), 0x100, "{piece:08x}");
+                assert!(hers().all(|p| put_on(p, &l) == 0));
+                assert!((0..5).all(|i| l.of(i).is_empty()));
+                // Lucia's own body, and the mod off.
+                shaped(&[LUCIA_TORSO, piece, LUCIA_LEGS]);
+                assert_eq!(put_on(piece, &l), 0);
+                HIPS.store(false, Relaxed);
+                shaped(&[MANDY_HEAD, MANDY_HIPS, MANDY_TORSO, piece, MANDY_LEGS]);
+                assert_eq!(put_on(piece, &l), 0);
+            }
+        }
+        // Turned on again: her own shape, grown.
+        SEATS[0].active.store(true, Relaxed);
+        LISTS.store(true, Relaxed);
+        shaped(&[MANDY_HEAD, MANDY_HIPS, MANDY_TORSO, LEVEL_4, MANDY_LEGS]);
+        let l = lists_of(0x20);
+        assert_eq!((put_on(LEVEL_4, &l), put_on(MANDY_SHAPE[0], &l)), (0x101, 0x100));
+        SEATS[0].active.store(false, Relaxed);
+        LISTS.store(false, Relaxed);
     }
 
     /// The marks' table: each thread its own slot, kept, and none shared.

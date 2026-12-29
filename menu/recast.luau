@@ -11,7 +11,8 @@
 -- own picture for Lucia and Jason).
 -- Options (trial 10) also has Reset Hair, Reset Make-up and Reset Outfit: an alert asks for whom,
 -- the one in Lucia's place or the one in Jason's, and the press is counted for the mod to do once.
--- Under them (trial 11) are the mod's switches, On or Off on the right as the mod says they are.
+-- Under them (trial 11) are the mod's switches, On or Off on the right as the mod says they are, and last
+-- (1.1.0) "Uninstall", to press before the mod is deleted.
 
 local UI = require("ui_kit")
 
@@ -1067,6 +1068,65 @@ local function turn(s: any)
     vise.storage.set("sw_" .. s.key .. "_n", count("sw_" .. s.key .. "_n") + 1)
 end
 
+-- "Uninstall" (1.1.0), a switch as those above for the mod itself, from the next load: off (32, the mod says so), the
+-- same row turns it on again. What comes after the load is told by the mod (`mod_said.tell`).
+local MOD: any = { key = "mod", bit = 32 }
+function MOD.row(): (string, string)
+    if MOD.on == false then
+        return "Turn the Mod On Again", "Your characters take Lucia's and Jason's place again from the next load."
+    end
+    return "Uninstall", "Press this before you delete the mod: it gives Lucia and Jason their own body back."
+end
+function MOD.press()
+    turn(MOD)
+    if MOD.on ~= nil then
+        UI.alert({
+            title = if MOD.on then "Mod On" else "Uninstall",
+            body = "Save your game, then load that save.",
+            hints = { { "A", "OK" } },
+        })
+    end
+end
+
+-- What the player is told on the way (removal.rs), in the game's own hint box: how many were told, for how many
+-- seconds, and the words. With the menu closed, and tried once a second until the game takes it.
+mod_said.told, mod_said.wait, mod_said.hint = 0, 0, 0
+function mod_said.tell(dt: number)
+    local ok, b = pcall((vise :: any).memory.read, 0x4D524C000C00, 128)
+    if not ok or b == nil then
+        return
+    end
+    local now = buffer.readu32(b, 0)
+    if now == mod_said.told then
+        return
+    end
+    mod_said.wait -= dt
+    if mod_said.wait > 0 then
+        return
+    end
+    mod_said.wait = 1
+    local native = (vise :: any).native
+    if type(native) ~= "table" or not native.available() then
+        return
+    end
+    local function text(words: string): buffer
+        local t = buffer.create(#words + 1)
+        buffer.writestring(t, 0, words)
+        return t
+    end
+    if mod_said.hint ~= 0 then
+        pcall(native.call, "HUD::_CLEAR_MESSAGE_REQUEST", "i32,i32->", 7, mod_said.hint)
+        mod_said.hint = 0
+    end
+    local words = string.match(buffer.readstring(b, 8, 120), "^[^%z]*") or ""
+    local shown, id = pcall(native.call, "VISE::_SHOW_HINT", "buf,buf,f32,u32,u32,u32,u32->i32", text("ReCast"), text(words),
+        buffer.readu32(b, 4), 0, 0, 0, 0)
+    if shown and type(id) == "number" and id ~= 0 then
+        mod_said.hint = id
+        mod_said.told = now
+    end
+end
+
 -- Once a frame while Options is shown: each switch as the mod says it is (nothing if it does not say).
 local function read_switches()
     local list = if page ~= nil and page.tab == 3 then page.tabs[3].list else nil
@@ -1075,16 +1135,24 @@ local function read_switches()
     end
     local b = mod_said.read()
     local said = if b ~= nil then buffer.readu32(b, 16) else 0
-    for _, s in ipairs(SWITCHES) do
+    local function read(s: any)
         local on: boolean? = nil
         if bit32.btest(said, 4) then
-            on = bit32.btest(said, s.bit)
+            on = bit32.btest(said, s.bit) ~= (s == MOD)
         end
         if on == nil or on == s.on or (s.left or 0) <= 0 then
             s.on, s.left = on, 0
         else
             s.left -= 1
         end
+    end
+    read(MOD)
+    local last = list:get("sw_" .. MOD.key)
+    if last ~= nil then
+        last.label, last.desc = MOD.row()
+    end
+    for _, s in ipairs(SWITCHES) do
+        read(s)
         local r = list:get("sw_" .. s.key)
         if r ~= nil then
             r.state = if s.on == nil then nil elseif s.on then "On" else "Off"
@@ -1148,7 +1216,7 @@ page = UI.page({
         for _, lead in ipairs(LEADS) do
             changed = changed or chosen(lead) ~= when_opened[lead]
         end
-        if changed then
+        if changed and MOD.on ~= false then
             UI.alert({
                 title = "Save and Reload",
                 body = "You will play as " .. name_of(JASON, chosen(JASON)) .. " and " .. name_of(LUCIA, chosen(LUCIA))
@@ -1182,6 +1250,7 @@ page = UI.page({
             -- The model preview brought the game down on its first model (2026-12-17, trial 8): off,
             -- and not offered, until it is made another way.
             UI.info("Model Preview", "Off for now", { desc = "Showing the character's model brought the game down; it stays off until it is made another way." }),
+            UI.action((MOD.row()), MOD.press, { id = "sw_" .. MOD.key, desc = select(2, MOD.row()) }),
         } },
     },
 })
@@ -2552,6 +2621,9 @@ vise.on_tick(function(dt: number?)
     end
     UI.tick(dt)
     slow_game(UI.is_open(page))
+    if not UI.is_open(page) then
+        mod_said.tell(dt or (1 / 30))
+    end
     if UI.is_open(page) and page_on_top and Input.pressed("extra") then
         Input.consume("extra")
         local list = page:list()

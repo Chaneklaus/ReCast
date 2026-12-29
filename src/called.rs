@@ -193,7 +193,7 @@ fn in_place_of(leads: &[u64], theirs: [u64; 2], for_theirs: [u64; 2]) -> Vec<(u6
 
 /// Our code before `FIND_PICTURE`: the key in `rcx` is looked up in `pairs` and changed. Only `rax`
 /// is used besides, which holds nothing at a routine's entry. Then the bytes taken, and back.
-fn change_over(pairs: usize, resume: usize) -> Vec<u8> {
+fn change_over(pairs: usize, resume: usize, whole: bool) -> Vec<u8> {
     const ONE: usize = 12;
     // From the middle, so that all are within a byte's reach.
     const MIDDLE: usize = 64;
@@ -206,7 +206,9 @@ fn change_over(pairs: usize, resume: usize) -> Vec<u8> {
         c.extend([0x48, 0x8B, 0x48, (i * 16 + 8).wrapping_sub(MIDDLE) as u8]); // mov rcx, [rax+i*16+8-MIDDLE]
         c.extend([0xEB, ((MOST - 1 - i) * ONE) as u8]); // jmp the end
     }
-    c.extend(FIND_PICTURE_PROLOGUE);
+    if whole {
+        c.extend(FIND_PICTURE_PROLOGUE);
+    }
     c.extend([0xFF, 0x25, 0, 0, 0, 0]); // jmp [rip]
     c.extend((resume as u64).to_le_bytes());
     c
@@ -795,15 +797,24 @@ pub fn install(base: usize) {
     }
 }
 
+/// Where our code goes on, and whether the routine's first bytes are still to be run: as the game has them, or
+/// behind the jump (5 bytes) of another mod that was here first, whose code is then called with the key changed.
+fn goes_on(find: usize, found: &[u8; 12]) -> Option<(usize, bool)> {
+    if *found == FIND_PICTURE_PROLOGUE {
+        return Some((find + found.len(), true));
+    }
+    let far = i32::from_le_bytes([found[1], found[2], found[3], found[4]]);
+    (found[0] == 0xE9 && found[5..] == FIND_PICTURE_PROLOGUE[5..]).then(|| ((find + 5).wrapping_add_signed(far as isize), false))
+}
+
 fn patches(base: usize) -> Result<Vec<Patch>, String> {
     let find = base + FIND_PICTURE;
     let mut found = [0u8; FIND_PICTURE_PROLOGUE.len()];
-    if !mem::bytes(find, &mut found) || found != FIND_PICTURE_PROLOGUE {
-        return Err(format!("picture found: bytes at {find:#x} are {found:02x?}"));
-    }
+    let on = if mem::bytes(find, &mut found) { goes_on(find, &found) } else { None };
+    let Some((resume, whole)) = on else { return Err(format!("picture found: bytes at {find:#x} are {found:02x?}")) };
     Ok(vec![
         hook::redirect_call(base + LOAD_SITE, base + LOAD, picture_loaded, false, "picture loaded")?,
-        hook::replace_entry(find, &FIND_PICTURE_PROLOGUE, &change_over(PAIRS.as_ptr() as usize, find + FIND_PICTURE_PROLOGUE.len()), "picture found")?,
+        hook::replace_entry(find, &found, &change_over(PAIRS.as_ptr() as usize, resume, whole), "picture found")?,
     ])
 }
 
@@ -968,7 +979,7 @@ mod tests {
     fn her_own_hairstyle() {
         assert_eq!(hairstyles_name("Mandy", mirror::named(mirror::LABEL).unwrap()), "Mandy Default");
         let names: Vec<String> = mirror::labels().map(|l| hairstyles_name("Mandy", mirror::named(l).unwrap())).collect();
-        assert_eq!(names, ["Mandy Default", "Mandy Default", "Mandy No Makeup"]);
+        assert_eq!(names, ["Mandy Default", "Mandy No Makeup"]);
         // Whose name it is: the game's text, what is known of her, or the menu's.
         let of = |id: &str| crate::everyone::ALL.iter().find(|c| c.0 == id).unwrap().2;
         assert!(matches!(hers(of("mandy")), Hers::Text(MANDYS_NAME)) && matches!(hers(of("vicki")), Hers::Text(VICKIS_NAME)));
@@ -987,7 +998,7 @@ mod tests {
         // What `FIND_PICTURE` goes on with, here: its eight registers back, and the key answered.
         let back = [0x5B, 0x5D, 0x5F, 0x5E, 0x41, 0x5C, 0x41, 0x5D, 0x41, 0x5E, 0x41, 0x5F, 0x48, 0x89, 0xC8, 0xC3];
         let resume = hook::place(near, &back).unwrap();
-        let code = hook::place(near, &change_over(PAIRS.as_ptr() as usize, resume)).unwrap();
+        let code = hook::place(near, &change_over(PAIRS.as_ptr() as usize, resume, true)).unwrap();
         // SAFETY: the code just made, with the argument it takes.
         let find: unsafe extern "system" fn(u64) -> u64 = unsafe { std::mem::transmute(code) };
         let women = roster::ALL.iter().map(|c| c.2).chain([0]);
