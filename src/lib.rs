@@ -96,9 +96,9 @@ use windows_sys::Win32::System::Threading::{CreateMutexW, CreateThread, GetCurre
 
 
 #[cfg(not(feature = "trial"))]
-const VERSION: &str = "ReCast 1.1.0";
+const VERSION: &str = "ReCast 1.1.1";
 #[cfg(feature = "trial")]
-const VERSION: &str = "ReCast 1.1.0 (test build, with Test Dirt, Test Wash and Test Muscle)";
+const VERSION: &str = "ReCast 1.1.1 (test build, with Test Dirt, Test Wash and Test Muscle)";
 
 /// The game this is for: game_scarlett_master.exe of the Xbox version 1.0.2.1, by its PE header.
 #[cfg(any(windows, test))]

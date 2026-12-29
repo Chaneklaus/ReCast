@@ -5008,7 +5008,7 @@ mod tests {
         assert_eq!(salon_style(&salon(0x1d01_3211), &mandy, none), of(&[0x1d01_3211]));
     }
 
-    /// 1.1.0: a hairstyle picked that no table has takes the place of Mandy's; what is picked goes over her person.
+    /// 1.1.1: a hairstyle picked that no table has takes the place of Mandy's; what is picked goes over her person.
     #[test]
     fn what_is_picked_goes_over_her_own() {
         let (own, afro, webs, butterfly, shirt) = (0x4f8b_73eb, 0x1883_ed22, 0x99d3_6c78, 0xa28d_f068, 0x4653_283c);
@@ -5051,7 +5051,7 @@ mod tests {
         assert_eq!(made(&[large], 0x35be_83ca), [0, 0, 1, 1]);
     }
 
-    /// 1.1.0: an outfit put together on someone else than who is picked now is told by the body, for every one offered,
+    /// 1.1.1: an outfit put together on someone else than who is picked now is told by the body, for every one offered,
     /// whatever tattoo, nails or hair another has were picked; the exercise tells nothing.
     #[test]
     fn whose_body_an_outfit_is_put_together_on() {
@@ -5078,7 +5078,7 @@ mod tests {
         }
     }
 
-    /// 1.1.0: a tattoo on Cal, in place of his own there, over his person and under his clothes; Jason's own two never.
+    /// 1.1.1: a tattoo on Cal, in place of his own there, over his person and under his clothes; Jason's own two never.
     #[test]
     fn a_tattoo_on_him() {
         let (own, there, elsewhere, shirt) = (0x7591_a980, 0x99d3_6c78, 0x5731_21bc, 0x6afb_626b);

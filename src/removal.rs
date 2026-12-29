@@ -1,4 +1,4 @@
-//! 1.1.0: "Uninstall" and "Turn the Mod On Again", on the Options tab of the mod's own menu (`menu/recast.luau`).
+//! 1.1.1: "Uninstall" and "Turn the Mod On Again", on the Options tab of the mod's own menu (`menu/recast.luau`).
 //! A save of someone who took Lucia's place or Jason's has that one's body in it, and the mod deleted without the way
 //! back leaves the lead invisible. The button turns the mod off from the next load on: until then their ped is built of
 //! the character's own model, so nothing is changed in the middle of a game. After the load the player is told whose body

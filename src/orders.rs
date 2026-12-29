@@ -119,7 +119,7 @@ fn parse(text: &str) -> Option<Counts> {
 }
 
 /// Trial 11: the switches on the Options tab of the mod's own menu, for the settings `names`,
-/// `map_letter`, `fitness` and `anim_own` of protagonist-swap.ini, and (1.1.0) "Uninstall", for `mod`. They are in the file of the resets: what
+/// `map_letter`, `fitness` and `anim_own` of protagonist-swap.ini, and (1.1.1) "Uninstall", for `mod`. They are in the file of the resets: what
 /// each was turned to (`"sw_names":false`) and, written after it, how many times it was turned
 /// (`"sw_names_n":3`). How the settings are is told to the menu in the mod's page of memory
 /// (`tile::switches`), so the menu also shows what was written in the ini by hand.

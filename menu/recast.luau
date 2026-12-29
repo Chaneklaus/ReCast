@@ -12,7 +12,7 @@
 -- Options (trial 10) also has Reset Hair, Reset Make-up and Reset Outfit: an alert asks for whom,
 -- the one in Lucia's place or the one in Jason's, and the press is counted for the mod to do once.
 -- Under them (trial 11) are the mod's switches, On or Off on the right as the mod says they are, and last
--- (1.1.0) "Uninstall", to press before the mod is deleted.
+-- (1.1.1) "Uninstall", to press before the mod is deleted.
 
 local UI = require("ui_kit")
 
@@ -1068,7 +1068,7 @@ local function turn(s: any)
     vise.storage.set("sw_" .. s.key .. "_n", count("sw_" .. s.key .. "_n") + 1)
 end
 
--- "Uninstall" (1.1.0), a switch as those above for the mod itself, from the next load: off (32, the mod says so), the
+-- "Uninstall" (1.1.1), a switch as those above for the mod itself, from the next load: off (32, the mod says so), the
 -- same row turns it on again. What comes after the load is told by the mod (`mod_said.tell`).
 local MOD: any = { key = "mod", bit = 32 }
 function MOD.row(): (string, string)
