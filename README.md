@@ -5,6 +5,8 @@ A story-friendly GTA VI mod: play the story as any of its characters. One of 84 
 
 It grew out of Mandy's ReLove, which is discontinued. Mandy is one of the characters here.
 
+**Works on Windows with VISE, and on Linux with PengVIn.** Linux support is experimental.
+
 ## Screenshots
 
 | | |
@@ -153,7 +155,7 @@ Only one computer: the Xbox version 1.0.2.1, vodka and VISE 0.4.0 (the current m
 - Do not reload VISE's scripts while someone else is in Lucia's or Jason's place. Restart the game instead.
 - With the character's own model, the original author saw missing voice, no melee and a red health bar until a save and load made while playing as that lead. That was with other characters and has not been checked here. If it happens, use `lucia_body = own`.
 
-## Install
+## Install on Windows
 
 **You need VISE for the mod to work correctly.**
 
