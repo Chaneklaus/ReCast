@@ -123,7 +123,7 @@ Lucia's place and Jason's are apart: what is picked, reset or trained for one ch
 - Fixed: the picture in the race ranking and the mini-golf score table turned into a white square from the second time you opened it. Thanks to sandersonie-bit for the report.
 - Fixed: with LMB, the game's texts kept Lucia's and Jason's names instead of the character's.
 - Fixed: closing the menu with F3 while you were searching left the keyboard on the screen.
-- Fixed: when a scene asked for an outfit with no clothes in it, the women wore their own everyday clothes. Now they wear what Lucia sleeps in at that point of the story. Thanks to Medved1917 for the report.
+- Fixed: ReCast no longer adds everyday clothes or sleepwear when a scene requests Lucia's full body without garments. Thanks to Medved1917 for the report.
 
 ## New in 1.1.1
 

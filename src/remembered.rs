@@ -407,18 +407,12 @@ const PERSON: u32 = 0x3db5_f65a;
 
 /// 1.3.5: the pieces of Lucia's person as the game has it on record now. Only reads.
 pub fn person(base: usize) -> Option<Vec<u32>> {
-    if as_read(base, &READERS) { outfit_in(base + PEOPLE, base + LISTS, PERSON).map(|o| o.iter().map(|p| p.0).collect()) } else { None }
+    if as_read(base, &READERS) { outfit_in(base + PEOPLE, base + LISTS, PERSON) } else { None }
 }
 
 /// What Lucia wears in bed, among the same outfits. The game gives it anew at each stage of the
 /// story (its own data has six), and only the first stage's has the ankle monitor in it.
 const IN_BED: u32 = 0x1116_fccb;
-
-/// What Lucia wears in bed at this stage of the story, {component, variant}. Only reads.
-pub fn in_bed(base: usize) -> Option<Vec<(u32, u32)>> {
-    if as_read(base, &READERS) { outfit_in(base + PEOPLE, base + LISTS, IN_BED).filter(|o| !o.is_empty()) } else { None }
-}
-
 /// The outfit the story gave her last. Read 2026-12-19 before and after the mission that takes the ankle
 /// monitor off: before, it is in it; after, not, while `IN_BED` still had it seven minutes later.
 const LAST_GIVEN: u32 = 0xebb9_51c3;
@@ -429,7 +423,7 @@ pub fn in_monitor(base: usize, monitor: u32) -> Option<bool> {
     if !as_read(base, &READERS) {
         return None;
     }
-    let has = |outfit| outfit_in(base + PEOPLE, base + LISTS, outfit).filter(|o| !o.is_empty()).map(|o| o.iter().any(|p| p.0 == monitor));
+    let has = |outfit| outfit_in(base + PEOPLE, base + LISTS, outfit).filter(|o| !o.is_empty()).map(|o| o.contains(&monitor));
     worn_now(has(IN_BED), has(LAST_GIVEN))
 }
 
@@ -441,7 +435,7 @@ fn worn_now(stage: Option<bool>, last: Option<bool>) -> Option<bool> {
     }
 }
 
-fn outfit_in(people: usize, lists: usize, outfit: u32) -> Option<Vec<(u32, u32)>> {
+fn outfit_in(people: usize, lists: usize, outfit: u32) -> Option<Vec<u32>> {
     let (first, n) = (mem::u64(people)?, u16_at(people + 8)?);
     let her = (0..n.min(64)).map(|i| first as usize + i * PERSON_EACH).find(|p| mem::u32(*p) == Some(LUCIA_PERSON))?;
     let (outfits, n) = (mem::u64(her + 0x10)?, u16_at(her + 0x18)?);
@@ -456,7 +450,7 @@ fn outfit_in(people: usize, lists: usize, outfit: u32) -> Option<Vec<(u32, u32)>
         return None;
     }
     let (n, pieces) = (mem::u32(list + 0x4c)?, mem::u64(list + 0x50)?);
-    (0..n.min(128) as usize).map(|j| Some((mem::u32(pieces as usize + j * 8)?, mem::u32(pieces as usize + j * 8 + 4)?))).collect()
+    (0..n.min(128) as usize).map(|j| mem::u32(pieces as usize + j * 8)).collect()
 }
 
 fn kept_in(people: usize, lists: usize) -> Vec<(usize, u32)> {
@@ -871,9 +865,9 @@ mod tests {
         put(&mut head, 8, &2u16.to_le_bytes());
         let found = kept_in(head.as_ptr() as usize, lists.as_ptr() as usize);
         assert_eq!(found, [(person.as_ptr() as usize + 58 * 4, 0xdeea_2f5c)]);
-        // Her person alone: all of its pieces, with their colours.
+        // Her person alone: all of its pieces, without the colours.
         let hers = outfit_in(head.as_ptr() as usize, lists.as_ptr() as usize, PERSON).unwrap();
-        assert_eq!((hers.len(), hers[0], hers[29]), (30, (0x1000, PLAIN), (0xdeea_2f5c, PLAIN)));
+        assert_eq!((hers.len(), hers[0], hers[29]), (30, 0x1000, 0xdeea_2f5c));
         // Nobody there.
         put(&mut head, 8, &0u16.to_le_bytes());
         assert!(kept_in(head.as_ptr() as usize, lists.as_ptr() as usize).is_empty());
