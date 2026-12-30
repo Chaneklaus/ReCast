@@ -952,6 +952,13 @@ fn no_garment_on(pieces: &[(u32, u32)], person: &[(u32, u32)], garment: impl Fn(
     !pieces.iter().any(|p| garment(p.0)) && (held(&JASON_BODY) || held(&person.iter().map(|p| p.0).collect::<Vec<_>>()))
 }
 
+/// Whether an outfit asked for as Lucia's is a whole person, she herself (by her torso and legs) or who is in her place
+/// (`person`), not one read before all of it is in.
+fn whole_her(asked: &[(u32, u32)], person: &[(u32, u32)]) -> bool {
+    let has = |c: u32| asked.iter().any(|p| p.0 == c);
+    has(0x07d2_7af3) && has(0x492e_ee75) || !person.is_empty() && person.iter().filter(|p| has(p.0)).count() * 3 >= person.len() * 2
+}
+
 /// Whether a person has a body from the neck down: the torso and the legs, one mesh each for all men, that close at the
 /// waist (Kent Paul, Merman and Papa Audacity lack one or both).
 fn whole_body(person: &[(u32, u32)], slot_of: impl Fn(u32) -> Option<u32>) -> bool {
@@ -1856,7 +1863,16 @@ impl Lead {
             })
             .copied()
             .collect();
-        let wearable: Pieces = pieces.iter().filter(|p| zrox::is_wearable(p.0)).copied().collect();
+        let mut wearable: Pieces = pieces.iter().filter(|p| zrox::is_wearable(p.0)).copied().collect();
+        // A scene's outfit with no garment in it: what Lucia wears in bed at this stage of the story. Nothing was made of
+        // it, and she was put in the character's own day clothes (reported 2026-12-29). Not the shower's: it brings
+        // 7998a2d4, in no table, and stays as it is.
+        if unknown.is_empty() && wearable.is_empty() && whole_her(&asked, &base) {
+            if let Some(bed) = crate::remembered::in_bed(BASE.load(Relaxed)) {
+                wearable = as_the_story(bed, false, self.monitor());
+                say(format_args!("{} wears: outfit id {id:#010x} filed {filed:#010x} has no garment in it: what Lucia wears in bed in its place: {}", self.name, shown(&wearable)));
+            }
+        }
         let clothes: Pieces = unknown.iter().chain(wearable.iter()).copied().collect();
         if let Ok(mut b) = self.merge_base.lock() {
             *b = base.clone();
@@ -1948,7 +1964,7 @@ impl Lead {
                 "{} wears: Lucia's clothes: her outfit id {id:#010x} filed {filed:#010x} has {} pieces, {} of them her body; {} of the worn look + {} clothes put together into {} pieces: {}; the clothes: {}; hair and make-up: {}{lipstick}",
                 self.name,
                 pieces.len(),
-                pieces.len() - clothes.len(),
+                pieces.len().saturating_sub(clothes.len()),
                 base.len(),
                 clothes.len(),
                 count,
@@ -5187,6 +5203,24 @@ mod tests {
         assert_eq!(his_pieces(None, &cal, &[], &clothes), [&cal[..], &clothes].concat());
         // Jason's beard, its colour and his chest's hair alone are not his body: they may be the barber's.
         assert!(!jasons_body(&of(&[0x8580_b9d6, 0xb0d5_2151, 0xb202_4167]), &cal) && his_attire(&[&cal[..], &of(&[0x8580_b9d6, 0x7718_f5f5, 0xb984_d559, 0x0859_3512])].concat(), &[&cal[..], &of(&[0x7718_f5f5, 0xb984_d559, 0x0859_3512])].concat()));
+    }
+
+    /// A scene's outfit with no garment, on Lucia's body or put together on who is in her place: told from one read before
+    /// all of it is in. The shower's is not one: its 7998a2d4 is in no table, and is kept as a garment is.
+    #[test]
+    fn a_woman_with_no_garment() {
+        let lucia = of(&[0xadb2_06b7, 0x9b09_8d4e, 0x144e_6ee3, 0x9a20_772d, 0x343c_3d48, 0x07d2_7af3, 0x492e_ee75, 0x2e50_b2e8, 0x20b0_fcc8, 0x117d_2b10, 0x09ee_558b, 0x3556_a951]);
+        let person = of(&[0x9342_c964, 0x7733_f39e, 0xbdee_046e, 0xa28d_f068, 0x14e0_819e, 0xe50b_1137]);
+        assert!(whole_her(&lucia, &person) && whole_her(&person, &person) && whole_her(&person[..4], &person));
+        assert!(!whole_her(&[], &person) && !whole_her(&person[..3], &person) && !whole_her(&lucia[..5], &person) && !whole_her(&[], &[]));
+        let shower = 0x7998_a2d4;
+        assert!(!zrox::is_wearable(shower) && !zrox::is_identity(shower) && !lucias(shower) && style::part(shower).is_none() && !crate::states::is_state(shower));
+        // Her bed clothes of a stage go on last, over the person; the monitor goes with the story.
+        let bed = of(&[0x3dfb_afe8, ANKLE_MONITOR, 0xec19_1b81]);
+        assert_eq!(as_the_story(bed.clone(), false, Some(false)), of(&[0x3dfb_afe8, 0xec19_1b81]));
+        assert_eq!(as_the_story(bed.clone(), false, Some(true)), bed);
+        let all = put_together(&person, &[], &[], &bed, false);
+        assert!(all.ends_with(&bed) && person.iter().all(|p| all.contains(p)));
     }
 
     /// The shower's outfit has no garment: a man was put in his own street clothes for it (reported 2026-12-24).
