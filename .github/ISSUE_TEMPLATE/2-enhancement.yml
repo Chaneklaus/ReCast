@@ -1,10 +1,11 @@
-name: Enhancement
-description: An idea or something you would like added
+name: Enhancement / Idea
+description: An idea or something you would like added / Una idea o algo que te gustaría que agregara
 labels: ["enhancement"]
 body:
   - type: textarea
     id: idea
     attributes:
-      label: Your idea
+      label: Your idea / Tu idea
+      description: You can write in English or Spanish. / Puedes escribir en inglés o en español.
     validations:
       required: true

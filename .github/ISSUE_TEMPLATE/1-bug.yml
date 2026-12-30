@@ -1,31 +1,43 @@
-name: Bug
-description: Something fails or looks wrong
+name: Bug / Fallo
+description: Something fails or looks wrong / Algo falla o se ve mal
 labels: ["bug"]
 body:
+  - type: markdown
+    attributes:
+      value: You can write in English or Spanish. / Puedes escribir en inglés o en español.
   - type: textarea
     id: what
     attributes:
-      label: What happens
-      description: What you were doing and what went wrong. Add a screenshot if you can.
+      label: What happens / Qué pasa
+      description: |
+        What you were doing and what went wrong. Add a screenshot if you can.
+
+        Cuéntame qué estabas haciendo y qué salió mal. Si puedes, agrega una captura.
     validations:
       required: true
   - type: input
     id: character
     attributes:
-      label: Character
-      description: Who you were playing as.
+      label: Character / Personaje
+      description: Who you were playing as. / Con quién estabas jugando.
     validations:
       required: true
   - type: input
     id: versions
     attributes:
-      label: Versions
-      description: Your ReCast version, your port and its version, and your VISE version.
+      label: Versions / Versiones
+      description: |
+        Your ReCast version, your port and its version, and your VISE version.
+
+        Tu versión de ReCast, el port que usas con su versión y tu versión de VISE.
       placeholder: ReCast 1.1.1, Tequila 0.8.2, VISE 1.2.1
     validations:
       required: true
   - type: textarea
     id: log
     attributes:
-      label: Log
-      description: Drag the file protagonist-swap.log here. On Windows it is in the plugins folder. On Linux it is in .pengvin/data/recast, inside your mods folder.
+      label: Log / Registro
+      description: |
+        Drag the file protagonist-swap.log here. On Windows it is in the plugins folder. On Linux it is in .pengvin/data/recast, inside your mods folder.
+
+        Arrastra aquí el archivo protagonist-swap.log. En Windows está en la carpeta plugins. En Linux está en .pengvin/data/recast, dentro de tu carpeta de mods.

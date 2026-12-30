@@ -1,11 +1,14 @@
-name: Question
-description: Help with installing or using the mod
+name: Question / Pregunta
+description: Help with installing or using the mod / Ayuda para instalar o usar el mod
 labels: ["question"]
 body:
   - type: textarea
     id: question
     attributes:
-      label: Your question
-      description: If it is about installing, say which port you use and if you have VISE.
+      label: Your question / Tu pregunta
+      description: |
+        If it is about installing, say which port you use and if you have VISE. You can write in English or Spanish.
+
+        Si es sobre la instalación, dime qué port usas y si tienes VISE. Puedes escribir en inglés o en español.
     validations:
       required: true
