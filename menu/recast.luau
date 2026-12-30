@@ -825,6 +825,7 @@ end
 
 -- The rows over the long list: who is chosen with "Default" on its right, the search, and the
 -- most asked-for ones (or the way back from a search).
+local search_board: any = nil -- the open keyboard of the search
 local function top_rows(lead: any, now: string): { any }
     local default = now == lead.self_id
     local name = name_of(lead, now)
@@ -851,14 +852,15 @@ local function top_rows(lead: any, now: string): { any }
         { kind = "action", label = "Search", id = lead.key .. ":search", badge = if q ~= "" then "\"" .. q .. "\"" else nil,
             detail = { body = "Type a name, or a part of it: the list below keeps only the names that hold it. Done with nothing typed shows everyone again." },
             on_select = function()
-                UI.keyboard({
+                search_board = UI.keyboard({
                     title = "Search " .. lead.tab,
                     value = filters[lead],
                     max = 24,
                     on_done = function(text: string)
                         filters[lead] = (string.gsub(text or "", "^%s*(.-)%s*$", "%1"))
                     end,
-                }):open()
+                })
+                search_board:open()
             end },
     }
     if q ~= "" then
@@ -2621,6 +2623,13 @@ vise.on_tick(function(dt: number?)
     end
     UI.tick(dt)
     slow_game(UI.is_open(page))
+    -- F3 with the search open closed the page only: the keyboard stayed over the game.
+    if search_board ~= nil and not UI.is_open(page) then
+        if UI.is_open(search_board) then
+            search_board:close()
+        end
+        search_board = nil
+    end
     if not UI.is_open(page) then
         mod_said.tell(dt or (1 / 30))
     end

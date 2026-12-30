@@ -642,7 +642,9 @@ impl Kept {
             self.keys = keys;
             self.seen.clear();
             self.turn = 0;
-            for (_, picture) in shown_with(keys) {
+            // The one asked for too: without it the race and golf tables showed a white square from the
+            // second time they were opened (seen 2026-12-29).
+            for picture in shown_with(keys).into_iter().flat_map(|p| [p.1, p.0]) {
                 if !self.all.iter().any(|k| k.0 == picture) {
                     self.all.push((picture, unsafe { load(base, picture) }, false));
                 }
@@ -772,11 +774,13 @@ pub fn install(base: usize) {
         let mut b = vec![0u8; bytes.len()];
         mem::bytes(base + rva, &mut b) && b == bytes
     };
+    // As the game has it, or with a jump of the runner's in its first 5 bytes (LMB).
+    let starts = |rva: usize, bytes: &[u8]| is(rva, bytes) || is(rva, &[0xE9]) && is(rva + 5, &bytes[5..]);
     let mut call = [0u8; 5];
     let checks = [
-        is(LOCK, &LOCK_PROLOGUE),
+        starts(LOCK, &LOCK_PROLOGUE),
         is(UNLOCK, &UNLOCK_PROLOGUE),
-        is(WORDS_OF, &WORDS_OF_PROLOGUE) && mem::bytes(base + WORDS_OF_FINDS, &mut call) && hook::is_call_to(&call, base + WORDS_OF_FINDS, base + FIND_ENTRY),
+        starts(WORDS_OF, &WORDS_OF_PROLOGUE) && mem::bytes(base + WORDS_OF_FINDS, &mut call) && hook::is_call_to(&call, base + WORDS_OF_FINDS, base + FIND_ENTRY),
         is(FIND_ENTRY + FIND_ENTRY_PROLOGUE.len(), &FIND_ENTRY_REST),
         // As the game has it, or a whole jump (`jmp [rip]` or `jmp rel32`) to who hooked it.
         is(FIND_ENTRY, &FIND_ENTRY_PROLOGUE) || is(FIND_ENTRY, &[0xFF, 0x25, 0, 0, 0, 0]) || is(FIND_ENTRY, &[0xE9]),

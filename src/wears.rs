@@ -977,7 +977,7 @@ fn alt_file() -> Option<std::path::PathBuf> {
 }
 
 /// Whether a piece is another skin or hair of Lucia's.
-fn lucia_alt(component: u32) -> bool {
+pub(crate) fn lucia_alt(component: u32) -> bool {
     // The game's exercise pieces are never left out of hers, where they show (`fitness`).
     if crate::fitness::on(0) && crate::fitness::is_piece(0, component) {
         return false;
@@ -1032,7 +1032,7 @@ fn goes_where_skins_do(slot: Option<u32>, skins: &[u32]) -> bool {
 
 /// An outfit with Lucia's own body but without most of her usual skin brings another skin: its
 /// pieces in no table are that. The prison jumpsuit comes with her usual skin, so it is not.
-fn learn_alt(pieces: &[(u32, u32)], worn: &[(u32, u32)]) {
+pub(crate) fn learn_alt(pieces: &[(u32, u32)], worn: &[(u32, u32)]) {
     let has = |c: u32| pieces.iter().any(|p| p.0 == c);
     // Only what goes where her skins do: the tattoos a character has are in no table either (1.3.5).
     let skins: Vec<u32> = LUCIA_SKIN.iter().chain(&LUCIA_ALT).filter_map(|c| slots::slot_of(*c)).collect();
@@ -1348,7 +1348,8 @@ impl Lead {
         let key = (id, filed, self.her_key());
         // Made without the outfit's states, with the game's current ones at the end.
         let live = self.live_state();
-        let pieces = &if live.is_some() { crate::states::without_state(asked, crate::states::is_state) } else { asked.to_vec() };
+        let pieces = if live.is_some() { crate::states::without_state(asked, crate::states::is_state) } else { asked.to_vec() };
+        let pieces = &if self.index == 0 { crate::sunburn::whole(pieces, lucia_alt) } else { pieces };
         // Nor with the dirt of a look of who wore it.
         let who = someones(self.index, pieces).map(|o| o.id);
         let live = live.map(|l| crate::states::but_theirs(self.index, who, &l));
@@ -1835,6 +1836,7 @@ impl Lead {
         // afbc682d and 6f49ee5a is in none (seen 2026-12-08). They go first, the character's
         // look over them (her eyes and skin, where Lucia's unknown pieces hold the same place),
         // then Lucia's clothing last: for one place, the game keeps the piece added last.
+        let pieces = crate::sunburn::uncut(pieces, lucia_alt);
         let unknown: Pieces = pieces
             .iter()
             .filter(|p| {
