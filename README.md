@@ -113,7 +113,7 @@ After you pick a character, save your game and load it again to see the change.
 - The game's dirt and running make-up, and a save with dirt left in its outfits is mended. The dirt some of Jason's outfits come with stays on them.
 - Their name in the game's texts, where the game names them for certain, and their picture in the phone: the game's, or a photo of the menu's.
 - Their letter on the map in place of the `L` or the `J`, in the game's own lettering: on missions, where they are, and in the corner of another icon. `map_letter = off` turns it off.
-- A clean way back. Once the default is picked again, or the mod is off, Lucia and Jason have their own body, hair and exercise in the next outfit, with the clothes of the save.
+- A clean way back. Once the default is picked again, or the mod is off, Lucia and Jason have their own body and exercise in the next outfit, with the clothes of the save. Lucia gets her own hairstyle back too. Jason's hairstyle and beard can stay as the ones picked last: change them at the barber's.
 
 Lucia's place and Jason's are apart: what is picked, reset or trained for one changes nothing of the other.
 
@@ -124,6 +124,10 @@ Lucia's place and Jason's are apart: what is picked, reset or trained for one ch
 - Fixed: with LMB, the game's texts kept Lucia's and Jason's names instead of the character's.
 - Fixed: closing the menu with F3 while you were searching left the keyboard on the screen.
 - Fixed: ReCast no longer adds everyday clothes or sleepwear when a scene requests Lucia's full body without garments. Thanks to Medved1917 for the report.
+- Fixed: going back to Lucia after Alicia, Andrea, Bianca, Camila, Cellerica Natalie, Janice, Marta, Selina or Vanessa could leave her without a head, also with Uninstall.
+- Fixed: on a new install Lucia was already Mandy before you picked anyone. Now she is herself until you pick.
+- Fixed: after you picked someone new, the resets in Options named that one and not who you were playing as.
+- Fixed: a settings file saved by some editors was not read, and Uninstall did nothing with it.
 
 ## New in 1.1.1
 
@@ -203,7 +207,7 @@ Do not just delete the file: your save has the character's body in it, and witho
 2. Open the mod's menu, go to Options and press **Uninstall**.
 3. Save your game, then load that save. The mod is off from there on, and the game tells you each step: who is coming back, who you have to play as, or whose clothes to change at the wardrobe.
 4. When Lucia and Jason have their own body, the game saves by itself. If it cannot, you are asked to save.
-5. Wait for "Saved. You can delete the mod now."
+5. Wait for "Saved. Save by hand too, then delete the mod." and save by hand once more. The save you made in step 3 still has the character's body in it: save over it.
 6. Do you have other saves you want to keep? They can still have a character's body in them. Load each one, wait until Lucia and Jason are back and save it by hand too.
 7. Close the game and delete the mod's files:
    - In `plugins`: `recast.asi` and the files that start with `protagonist-swap`.

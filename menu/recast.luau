@@ -721,10 +721,11 @@ end
 
 -- What the mod says in its page of memory (tile.rs): "MNDY"; at +12, 1 once a picture can be given back
 -- without closing the game; at +16 its switches (4: said, then a bit for each); at +32 and +64 who is chosen
--- for Lucia and for Jason, at +96 the count (`seq`) that is from, at +100 1 once it is said.
+-- for Lucia and for Jason, at +96 the count (`seq`) that is from, at +100 1 once it is said; at +128 and +160 who
+-- each of them is in this session.
 local mod_said: any = { safe = false, who = {}, seq = 0 }
 function mod_said.read(): any
-    local ok, b = pcall((vise :: any).memory.read, 0x4D524C000000, 104)
+    local ok, b = pcall((vise :: any).memory.read, 0x4D524C000000, 192)
     if not ok or b == nil or buffer.readu32(b, 0) ~= 0x59444E4D then
         return nil
     end
@@ -975,11 +976,24 @@ local RESETS: { [string]: any } = {
 }
 local RESET_KINDS = { "hair", "makeup", "outfit" }
 
+-- Who a lead is in this session: a new choice waits for the next load, and a reset is for who is there now.
+-- The one chosen while the mod does not say.
+function mod_said.playing(lead: any): string
+    local b = mod_said.read()
+    if b ~= nil and buffer.readu32(b, 100) == 1 then
+        local id = string.match(buffer.readstring(b, if lead == LUCIA then 128 else 160, 32), "^[%w_]+")
+        if id ~= nil and (id == lead.self_id or BY_ID[id] ~= nil) then
+            return id
+        end
+    end
+    return chosen(lead)
+end
+
 -- The leads who play as someone else, Lucia first.
 local function reset_leads(): { any }
     local out = {}
     for _, lead in ipairs({ LUCIA, JASON }) do
-        if chosen(lead) ~= lead.self_id then
+        if mod_said.playing(lead) ~= lead.self_id then
             table.insert(out, lead)
         end
     end
@@ -988,7 +1002,7 @@ end
 
 -- "Mandy (Lucia)": who plays in a lead's place.
 local function in_place(lead: any): string
-    return name_of(lead, chosen(lead)) .. " (" .. lead.tab .. ")"
+    return name_of(lead, mod_said.playing(lead)) .. " (" .. lead.tab .. ")"
 end
 
 -- Who a reset can be for now, under each reset's text on the right.

@@ -47,7 +47,7 @@ impl Notice {
             Notice::ByHand(who) => format!("{} Save your game now.", back(who)),
             Notice::Already(who) => format!("{} Save, then delete the mod.", back(who)),
             Notice::Nobody => "You can delete the mod now.".into(),
-            Notice::Saved => "Saved. You can delete the mod now.".into(),
+            Notice::Saved => "Saved. Save by hand too, then delete the mod.".into(),
             Notice::NotWritten => "Could not write protagonist-swap.ini.".into(),
         }
     }

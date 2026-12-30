@@ -449,6 +449,12 @@ fn every_option_once() {
     h.m.who = OWN;
     h.tap(vk::RETURN);
     assert!(h.m.alert.is_none() && h.note() == "Nobody to reset: Lucia and Jason are on Default.");
+    // Someone picked waits for the next load: a reset is for who is there now.
+    (h.m.who, h.m.playing) = (["kat", "cal"], Some(["mandy", "jason"]));
+    h.tap(vk::RETURN);
+    assert_eq!(h.m.alert.as_ref().unwrap().options, ["Mandy (Lucia)"]);
+    h.tap(vk::RETURN);
+    assert!(take(&h).0[0].hair && h.note() == "Reset Hair: Mandy (Lucia). It shows in a moment.");
 }
 
 /// Shut, only F3 is kept from the game; open, every key; and none is left down on either side.

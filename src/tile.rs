@@ -179,18 +179,19 @@ pub fn notice(count: u32, seconds: u32, words: &str) {
 
 /// Who is chosen for Lucia and for Jason (`settings::resets`), and the menu's count taken last: the menu shows
 /// it also when it never chose (Mandy's ReLove's settings file) or the file was changed by hand.
-pub fn chosen(ids: [&'static str; 2], seq: u64) {
+/// `playing`: who each lead is in this session, at +128 and +160: whom a reset is for.
+pub fn chosen(ids: [&'static str; 2], playing: [&'static str; 2], seq: u64) {
     #[cfg(any(not(windows), test))]
-    crate::pengvin_menu::said(ids, seq);
+    crate::pengvin_menu::said(ids, playing, seq);
     if BOARD.load(Relaxed) == 0 {
         return;
     }
-    for (i, id) in ids.iter().enumerate() {
+    for (at, id) in [32, 32 + WHO, 128, 128 + WHO].into_iter().zip(ids.iter().chain(&playing)) {
         let mut text = [0u8; WHO];
         // Always a zero at the end; every id is shorter (a test looks).
         let n = id.len().min(WHO - 1);
         text[..n].copy_from_slice(&id.as_bytes()[..n]);
-        write(PAGE + 32 + i * WHO, &text);
+        write(PAGE + at, &text);
     }
     write(PAGE + 96, &(seq as u32).to_le_bytes());
     write(PAGE + 100, &1u32.to_le_bytes());
@@ -303,11 +304,12 @@ mod tests {
         for lead in 0..2 {
             for c in crate::settings::roster(lead) {
                 assert!(c.id.len() < WHO && c.id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_'), "{}", c.id);
-                chosen(if lead == 0 { [c.id, "jason"] } else { ["lucia", c.id] }, 0x1_0000_0007);
+                chosen(if lead == 0 { [c.id, "jason"] } else { ["lucia", c.id] }, ["lucia", "jason"], 0x1_0000_0007);
                 assert_eq!(who(lead), c.id);
             }
         }
-        chosen(["mandy", "cal"], 3);
+        chosen(["mandy", "cal"], ["kat", "jason"], 3);
+        assert_eq!((who(3).as_str(), who(4).as_str()), ("kat", "jason"));
         assert_eq!((who(0).as_str(), who(1).as_str(), mem::u32(PAGE + 96), mem::u32(PAGE + 100)), ("mandy", "cal", Some(3), Some(1)));
         // The rest of the page as it was.
         assert_eq!((read()[4], mem::u32(PAGE + 28), mem::u32(PAGE + 0x200)), (Some(6), Some(1), Some(0)));
@@ -320,6 +322,7 @@ mod tests {
         // The mod's own menu reads it too, and loads and gives back pictures by it.
         let menu = include_str!("../menu/recast.luau");
         assert!(menu.contains(&format!("0x{NOTICE:012X}, {}", 8 + WORDS)));
+        assert!(menu.contains(&format!("0x{PAGE:012X}, {}", 128 + 2 * WHO)));
         for needed in [format!("0x{PAGE:012X}"), format!("0x{MARK:08X}")] {
             assert!(menu.contains(&needed), "{needed}");
         }

@@ -310,6 +310,8 @@ pub struct Menu {
     // What the mod says.
     who: [&'static str; LEADS],
     who_seq: u64,
+    /// Who each lead is in this session, once the mod says so: whom a reset is for.
+    playing: Option<[&'static str; LEADS]>,
     on: Option<[bool; 5]>,
     told: u32,
     when_opened: [&'static str; LEADS],
@@ -346,6 +348,7 @@ impl Menu {
             pressed: [None; 5],
             who: OWN,
             who_seq: 0,
+            playing: None,
             on: None,
             told: 0,
             when_opened: OWN,
@@ -371,13 +374,17 @@ impl Menu {
         if self.seq > self.who_seq { self.mine[lead] } else { self.who[lead] }
     }
 
+    fn played(&self, lead: usize) -> &'static str {
+        self.playing.map_or_else(|| self.chosen(lead), |p| p[lead])
+    }
+
     fn name_of(lead: usize, id: &str) -> &'static str {
         character(id).map_or(NAMES[lead], |c| c.1.name)
     }
 
     /// "Mandy (Lucia)": who plays in a lead's place.
     fn in_place(&self, lead: usize) -> String {
-        format!("{} ({})", Self::name_of(lead, self.chosen(lead)), NAMES[lead])
+        format!("{} ({})", Self::name_of(lead, self.played(lead)), NAMES[lead])
     }
 
     fn offered(lead: usize, c: &Character) -> bool {
@@ -593,7 +600,7 @@ impl Menu {
 
     /// The leads who play as someone else, Lucia first.
     fn swapped(&self) -> Vec<usize> {
-        [LUCIA, JASON].into_iter().filter(|l| self.chosen(*l) != OWN[*l]).collect()
+        [LUCIA, JASON].into_iter().filter(|l| self.played(*l) != OWN[*l]).collect()
     }
 
     /// How a switch is, as pressed until the mod says so; `None`: not said yet.
@@ -957,10 +964,10 @@ pub fn switches(on: [bool; 5]) {
     menu().heard(on, Instant::now());
 }
 
-/// Who the mod has for each lead, and the last choice it took.
-pub fn said(who: [&'static str; LEADS], seq: u64) {
+/// Who the mod has for each lead, who each is in this session, and the last choice it took.
+pub fn said(who: [&'static str; LEADS], playing: [&'static str; LEADS], seq: u64) {
     let mut m = menu();
-    (m.who, m.who_seq) = (who, seq);
+    (m.who, m.playing, m.who_seq) = (who, Some(playing), seq);
 }
 
 pub fn told(count: u32, seconds: u32, words: &str) {

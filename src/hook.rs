@@ -235,6 +235,9 @@ fn write_here(_: &[Patch]) -> Result<(), String> {
 
 #[cfg(windows)]
 fn write_here(patches: &[Patch]) -> Result<(), String> {
+    // One at a time: two threads that suspend each other would never wake.
+    static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _held = ONE.lock().unwrap_or_else(|e| e.into_inner());
     for attempt in 0..50 {
         let threads = other_threads();
         let mut suspended: Vec<HANDLE> = Vec::with_capacity(threads.len());

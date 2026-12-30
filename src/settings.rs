@@ -124,11 +124,11 @@ pub fn body_theirs(lead: usize) -> bool {
 fn body_text(lead: usize) -> &'static str {
     if BODY[lead].load(Relaxed) { "theirs" } else { "own" }
 }
-/// Mandy-only build: Lucia starts as Mandy (index 1), Jason as himself.
-static CHARACTER: [AtomicUsize; LEADS] = [AtomicUsize::new(1), AtomicUsize::new(0)];
+/// Both start as themselves (0) until someone is picked. The tests run with Mandy picked (Lucia's index 1).
+static CHARACTER: [AtomicUsize; LEADS] = [AtomicUsize::new(cfg!(test) as usize), AtomicUsize::new(0)];
 /// Who Lucia is to be from the next load on (the file and the menu): changed in the middle of a
 /// session, the ped she is would be of a model the mod no longer takes for hers.
-static WANTED: [AtomicUsize; LEADS] = [AtomicUsize::new(1), AtomicUsize::new(0)];
+static WANTED: [AtomicUsize; LEADS] = [AtomicUsize::new(cfg!(test) as usize), AtomicUsize::new(0)];
 /// The file has been read once: from then on only a load changes who Lucia is.
 static READ: AtomicBool = AtomicBool::new(false);
 /// The menu's last partner taken, its last "put her clothes on again" seen, and whether one waits.
@@ -636,6 +636,28 @@ fn summary() -> String {
     )
 }
 
+/// The file's text, however an editor saved it: UTF-8 with or without its mark, UTF-16, or another code page (only
+/// the notes have letters that differ there).
+fn text_of(bytes: &[u8]) -> String {
+    let wide = |of: fn([u8; 2]) -> u16| String::from_utf16_lossy(&bytes[2..].chunks_exact(2).map(|c| of([c[0], c[1]])).collect::<Vec<_>>());
+    match bytes {
+        [0xff, 0xfe, ..] => wide(u16::from_le_bytes),
+        [0xfe, 0xff, ..] => wide(u16::from_be_bytes),
+        _ => String::from_utf8_lossy(bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(bytes)).into_owned(),
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn a_file_saved_by_any_editor() {
+    let text = "; así\r\nmod = off\r\nlucia = kat\r\n";
+    let utf16 = |mark: [u8; 2], of: fn(u16) -> [u8; 2]| mark.into_iter().chain(text.encode_utf16().flat_map(of)).collect::<Vec<u8>>();
+    for bytes in [text.as_bytes().to_vec(), [b"\xef\xbb\xbf", text.as_bytes()].concat(), utf16([0xff, 0xfe], u16::to_le_bytes), utf16([0xfe, 0xff], u16::to_be_bytes)] {
+        assert_eq!(text_of(&bytes), text);
+    }
+    assert!(text_of(b"; as\xed\r\nmod = off\r\n").lines().any(|l| l == "mod = off") && text_of(b"").is_empty() && text_of(&[0xff, 0xfe, 0x6d]).is_empty());
+}
+
 /// Reads the file (writing one if there is none). Returns a line for the log when something
 /// changed.
 pub fn reload() -> Option<String> {
@@ -644,7 +666,7 @@ pub fn reload() -> Option<String> {
     if !path.exists() {
         let _ = std::fs::write(&path, text_now());
     }
-    let text = std::fs::read_to_string(&path).ok()?;
+    let text = text_of(&std::fs::read(&path).ok()?);
     let before = summary();
     for line in text.lines() {
         let line = line.split(';').next().unwrap_or("").trim();
@@ -802,7 +824,7 @@ pub fn resets() {
     }
     crate::tile::switches(names(), map_letter(), fitness(), anim_own(), off_in_file());
     crate::removal::watch();
-    crate::tile::chosen([wanted(0).id, wanted(1).id], MENU_SEQ.load(Relaxed));
+    crate::tile::chosen([wanted(0).id, wanted(1).id], [character(0).id, character(1).id], MENU_SEQ.load(Relaxed));
     #[cfg(feature = "trial")]
     crate::trial::tell();
     if asked.any() {
@@ -840,7 +862,7 @@ fn change(what: &str, state: &str, set: impl FnOnce()) {
     let _held = FILE.lock().unwrap_or_else(|e| e.into_inner());
     set();
     // Never over a file that cannot be read: what it says would be lost.
-    let readable = file().is_some_and(|f| !f.exists() || std::fs::read_to_string(f).is_ok());
+    let readable = file().is_some_and(|f| !f.exists() || std::fs::read(f).is_ok());
     let saved = readable && save_soon();
     if saved {
         crate::log(&format!("menu: {what} turned {state} in VISE's menu"));

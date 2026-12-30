@@ -1361,7 +1361,7 @@ impl Lead {
         let who = someones(self.index, pieces).map(|o| o.id);
         let live = live.map(|l| crate::states::but_theirs(self.index, who, &l));
         let from_mandy = self.index == 0 && way_back_from_mandy(asked);
-        let whole = self.index == 0 && clean(pieces) && (from_mandy || someones(self.index, pieces).is_none());
+        let whole = self.index == 0 && clean(pieces) && !only_shared(pieces) && (from_mandy || someones(self.index, pieces).is_none());
         let (all, daily) = if whole {
             (without_monitor(pieces.to_vec()), mandys_attire(pieces))
         } else {
@@ -1489,9 +1489,10 @@ impl Lead {
             if self.index == 0 {
                 // Another's save than Mandy's, or hers.
                 if !way_back_from_mandy(&pieces) {
-                    let hers = lucias_body(&pieces);
+                    let shared = only_shared(&pieces);
+                    let hers = lucias_body(&pieces) && !shared;
                     let off = settings::restore() || settings::character(0).key == 0;
-                    if someones(0, &pieces).is_none() && (hers || part_of_hers(&pieces)) {
+                    if someones(0, &pieces).is_none() && !shared && (hers || part_of_hers(&pieces)) {
                         let monitor = hers && settings::restore() && settings::changed(0) && pieces.iter().any(|p| p.0 == ANKLE_MONITOR) && story_monitor() == Some(false);
                         return if monitor && !self.merge_hold.load(Relaxed) { self.own_body_again(appearance, &pieces, own) } else { None };
                     }
@@ -1503,7 +1504,7 @@ impl Lead {
                 if clean(&pieces) && pieces.iter().any(|p| p.0 == ANKLE_MONITOR) && (settings::restore() || settings::character(0).key == 0) && story_monitor() == Some(false) {
                     return if self.merge_hold.load(Relaxed) { None } else { self.own_body_again(appearance, &pieces, own) };
                 }
-                if !mandys_person(&pieces) && (lucias_body(&pieces) || part_of_hers(&pieces) && self.her_look(appearance).is_none()) {
+                if !mandys_person(&pieces) && !only_shared(&pieces) && (lucias_body(&pieces) || part_of_hers(&pieces) && self.her_look(appearance).is_none()) {
                     return None;
                 }
                 // Not while a ped is built: what it is dressed in next is.
@@ -3651,6 +3652,12 @@ fn clean(pieces: &[(u32, u32)]) -> bool {
     lucias_body(pieces) && !mandys_person(pieces)
 }
 
+/// Whether all that `pieces` hold of Lucia's body is the torso and the legs nine other women have too (Andrea and
+/// Selina among them): a save made as one of them has those and no head of hers. Each outfit of Lucia's has more.
+fn only_shared(pieces: &[(u32, u32)]) -> bool {
+    lucias_body(pieces) && pieces.iter().all(|p| !LUCIA_BODY.contains(&p.0) || [0x6675_a3a8, 0x06be_d6f8].contains(&p.0))
+}
+
 /// What `tell_person` said last of each lead; 0 when a session starts.
 static PERSON_TOLD: [AtomicU64; settings::LEADS] = [const { AtomicU64::new(0) }; settings::LEADS];
 
@@ -3660,7 +3667,7 @@ static PERSON_TOLD: [AtomicU64; settings::LEADS] = [const { AtomicU64::new(0) };
 fn tell_person(lead: &Lead) {
     let Some(pieces) = crate::states::person(LEAD_IDENTITY[lead.index]) else { return };
     let another = if lead.index == 0 && mandys_person(&pieces) { Some(crate::roster::MANDY) } else { someones(lead.index, &pieces).map(|o| o.key) };
-    let own = lead.own_body(&pieces);
+    let own = lead.own_body(&pieces) && !(lead.index == 0 && only_shared(&pieces));
     let now = another.unwrap_or(2) ^ u64::from(own);
     if PERSON_TOLD[lead.index].swap(now, Relaxed) != now {
         if settings::restore() {
@@ -5727,6 +5734,19 @@ mod tests {
         }
         assert_eq!(someones(0, &of(&MANDY_LOOK)).map(|o| o.id), Some("mandy"));
         assert_eq!(name_of_key(crate::roster::MANDY), settings::character(0).name);
+    }
+
+    /// A save made as Andrea, as the game had it in a test of 2026-12-30: Lucia came back without a head.
+    #[test]
+    fn a_torso_that_is_not_only_hers() {
+        let left = of(&[0xadb2_06b7, 0x9a20_772d, 0xdc8c_5595, 0xed03_0e9a, 0xedec_524e, 0xda9a_45cf, 0x776b_20b8, 0x72c8_3830, 0x6675_a3a8, 0x06be_d6f8]);
+        let clothes = of(&[0x2cb6_e427, 0x4c86_26cc, 0x5d85_91e7]);
+        let own = [of(&LUCIA_BODY), of(&LUCIA_SKIN)].concat();
+        assert!(someones(0, &left).is_none() && lucias_body(&left) && only_shared(&left));
+        let (made, _) = on_own_body(0, &[left, clothes.clone()].concat(), &own, |c| clothes.iter().any(|p| p.0 == c)).unwrap();
+        assert!(!only_shared(&made) && own.iter().chain(&clothes).all(|p| made.contains(p)), "{made:08x?}");
+        // Hers, and one with nothing of hers.
+        assert!(!only_shared(&own) && !only_shared(&of(&[0x6675_a3a8, 0x9b09_8d4e])) && !only_shared(&clothes));
     }
 
     /// The exercise in a save made as anyone: the lead's level stays on them, but not a piece who played them has of
