@@ -1,0 +1,31 @@
+name: Bug
+description: Something fails or looks wrong
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens
+      description: What you were doing and what went wrong. Add a screenshot if you can.
+    validations:
+      required: true
+  - type: input
+    id: character
+    attributes:
+      label: Character
+      description: Who you were playing as.
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Your ReCast version, your port and its version, and your VISE version.
+      placeholder: ReCast 1.1.1, Tequila 0.8.2, VISE 1.2.1
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Drag the file protagonist-swap.log here. On Windows it is in the plugins folder. On Linux it is in .pengvin/data/recast, inside your mods folder.

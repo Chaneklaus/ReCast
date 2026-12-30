@@ -1,0 +1,11 @@
+name: Question
+description: Help with installing or using the mod
+labels: ["question"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+      description: If it is about installing, say which port you use and if you have VISE.
+    validations:
+      required: true
