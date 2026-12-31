@@ -1,5 +1,5 @@
 name = "ReCast"
-version = "1.1.2"
+version = "1.2.0"
 author = "Chaneklaus"
 description = "Play the story as other characters in Lucia's and Jason's place. Experimental on Linux."
 abi = "1.0"

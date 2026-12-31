@@ -117,7 +117,7 @@ After you pick a character, save your game and load it again to see the change.
 
 Lucia's place and Jason's are apart: what is picked, reset or trained for one changes nothing of the other.
 
-## New in 1.1.2
+## New in 1.2.0
 
 - New: a folder for LMB in the Windows zip, with the mod as `recast.dll`.
 - Fixed: the line a sunburn left at the hips. Thanks to ajookj2929-ctrl and jzd930909 for the reports.
@@ -181,7 +181,7 @@ The Linux version passes its own tests, but nobody has tried it in the game yet.
 
 1. Back up your saves and close the game.
 2. If you have Mandy's ReLove, or a ReCast downloaded when its files still had the old names, delete these first: `plugins/mandy-love.asi`, `scripts/mandys-relove.luau` and `scripts/mandys-relove-reset.luau`. While `mandy-love.asi` is there, ReCast stays off and says so in `protagonist-swap.log`.
-3. Download `ReCast-1.1.2-Windows.zip` from the release.
+3. Download `ReCast-1.2.0-Windows.zip` from the release.
 4. Copy the `plugins` and `scripts` folders from the zip into the folder where you play the game.
 5. In the game, press F3, or LB + D-pad left on a controller, to open the menu.
 
@@ -204,7 +204,7 @@ If you take the files from this repository instead of the zip, `mod/recast.asi` 
 Experimental, and not tested inside the game yet. It runs natively with PengVIn and does not need VISE. It needs a PengVIn version with mod support (its Mods tab), and the Xbox version 1.0.2.1.
 
 1. Back up your saves and close the game.
-2. Download `ReCast-1.1.2-Linux.zip` from the release.
+2. Download `ReCast-1.2.0-Linux.zip` from the release.
 3. In the PengVIn Launcher, open the Mods tab and choose a mods folder, if you have none yet.
 4. Copy the whole folder `recast` into that mods folder and switch on ReCast in the Mods tab.
 5. In the game, press F3, or LB + D-pad left on a controller, to open the menu.

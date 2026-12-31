@@ -1,6 +1,6 @@
 # Characters
 
-The 308 characters you can play as in ReCast 1.1.2, with the names they have in the mod's menu.
+The 308 characters you can play as in ReCast 1.2.0, with the names they have in the mod's menu.
 
 Many of them have not been tested one by one yet. If one looks wrong, please open an issue with the character's name and a screenshot.
 
