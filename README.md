@@ -119,6 +119,7 @@ Lucia's place and Jason's are apart: what is picked, reset or trained for one ch
 
 ## New in 1.1.2
 
+- New: a folder for LMB in the Windows zip, with the mod as `recast.dll`.
 - Fixed: the line a sunburn left at the hips. Thanks to ajookj2929-ctrl and jzd930909 for the reports.
 - Fixed: the picture in the race ranking and the mini-golf score table turned into a white square from the second time you opened it. Thanks to sandersonie-bit for the report.
 - Fixed: with LMB, the game's texts kept Lucia's and Jason's names instead of the character's.
@@ -184,9 +185,19 @@ The Linux version passes its own tests, but nobody has tried it in the game yet.
 4. Copy the `plugins` and `scripts` folders from the zip into the folder where you play the game.
 5. In the game, press F3, or LB + D-pad left on a controller, to open the menu.
 
+### If you play on LMB
+
+LMB loads mods as `.dll` from its own `mods` folder, so it has its own folder in the zip.
+
+1. Do steps 1 to 3 above. VISE goes into the folder where `larp.exe` is.
+2. Open the folder `LMB` of the zip and copy its `mods` and `scripts` folders into the folder where `larp.exe` is.
+3. If you already had ReCast there, move `protagonist-swap.ini` from `plugins` to `mods` to keep your settings, and delete `plugins/recast.asi`. Use only one of the two.
+
+### Settings
+
 The settings are in `protagonist-swap.ini`, written beside the mod on the first run. Mandy's ReLove uses a file of the same name.
 
-If you take the files from this repository instead of the zip, `mod/recast.asi` goes into `plugins`, and `menu/recast.luau` with the whole folder `menu/recast-retratos` into `scripts`. `menu/mandys-relove-reset.luau` is not needed: it is kept for the tests of the code.
+If you take the files from this repository instead of the zip, `mod/recast.asi` goes into `plugins`, and `menu/recast.luau` with the whole folder `menu/recast-retratos` into `scripts`. On LMB, `mod/recast.asi` goes into `mods` with the name `recast.dll`. `menu/mandys-relove-reset.luau` is not needed: it is kept for the tests of the code.
 
 ## Install on Linux
 
@@ -213,7 +224,7 @@ Do not just delete the file: your save has the character's body in it, and witho
 5. Wait for "Saved. Save by hand too, then delete the mod." and save by hand once more. The save you made in step 3 still has the character's body in it: save over it.
 6. Do you have other saves you want to keep? They can still have a character's body in them. Load each one, wait until Lucia and Jason are back and save it by hand too.
 7. Close the game and delete the mod's files:
-   - In `plugins`: `recast.asi` and the files that start with `protagonist-swap`.
+   - In `plugins`, or in `mods` on LMB: `recast.asi` or `recast.dll`, and the files that start with `protagonist-swap`.
    - In `scripts`: `recast.luau`, the folder `recast-retratos` and `.data/recast.json`.
    - On Linux: the folder `recast` in PengVIn's mods folder, and `.pengvin/data/recast/` beside it.
 
@@ -221,7 +232,7 @@ The same button says **Turn the Mod On Again** once it was pressed. Without the 
 
 ## Build
 
-`cargo build --release --locked` (Rust; with the GNU toolchain, MinGW-w64 in the PATH). Rename `target/release/protagonist_swap.dll` to `recast.asi`.
+`cargo build --release --locked` (Rust; with the GNU toolchain, MinGW-w64 in the PATH). Rename `target/release/protagonist_swap.dll` to `recast.asi`, or to `recast.dll` for LMB.
 
 On Linux the same command makes `target/release/libprotagonist_swap.so`. Rename it to `librecast.so`, beside `mod/pengvin/recast/mod.toml`, and put the pictures of `menu/recast-retratos` in a folder `recast-retratos` there.
 

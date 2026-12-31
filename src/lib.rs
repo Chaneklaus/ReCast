@@ -217,6 +217,63 @@ pub(crate) fn every_frame() {
 }
 
 #[cfg(windows)]
+/// VISE loaded this copy as a plugin of its own: it calls the mod in every frame.
+static BY_VISE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+#[cfg(any(windows, test))]
+/// Whether this copy is the `recast.dll` of LMB's `mods` folder, which LMB loads and not VISE.
+fn is_lmb_file(own: &std::path::Path) -> bool {
+    own.file_name().is_some_and(|n| n.eq_ignore_ascii_case("recast.dll"))
+}
+
+#[cfg(windows)]
+/// As `recast.dll`, VISE does not know the mod: every frame is asked of the ViceHook.dll VISE
+/// brings, once it is in, which runs `by_vicehook` on the game's script thread.
+fn ask_vicehook() {
+    use std::sync::atomic::Ordering::Relaxed;
+    static DONE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if DONE.load(Relaxed) || BY_VISE.load(Relaxed) || !SELF_PATH.get().is_some_and(|p| is_lmb_file(p)) {
+        return;
+    }
+    let wide = |t: &str| t.encode_utf16().chain([0]).collect::<Vec<u16>>();
+    let own = SELF_PATH.get().map(|p| wide(&p.to_string_lossy())).unwrap_or_default();
+    // SAFETY: lookups by name; the two routines have ViceHook's published signatures, and this DLL
+    // is never unloaded.
+    unsafe {
+        let hook = GetModuleHandleW(wide("ViceHook.dll").as_ptr());
+        let me = GetModuleHandleW(own.as_ptr());
+        if hook.is_null() || me.is_null() {
+            return;
+        }
+        let (Some(register), Some(wait)) = (GetProcAddress(hook, c"scriptRegister".as_ptr().cast()), GetProcAddress(hook, c"scriptWait".as_ptr().cast())) else { return };
+        SCRIPT_WAIT.store(wait as usize, Relaxed);
+        DONE.store(true, Relaxed);
+        let register: unsafe extern "C" fn(HMODULE, unsafe extern "C" fn()) = std::mem::transmute(register);
+        register(me, by_vicehook);
+    }
+    log("loaded by LMB from its mods folder: ViceHook is asked to call the mod in every frame");
+}
+
+#[cfg(windows)]
+static SCRIPT_WAIT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+#[cfg(windows)]
+/// The mod as a script of ViceHook's: one round a frame.
+unsafe extern "C" fn by_vicehook() {
+    log("ViceHook calls the mod in every frame: yes");
+    let wait: unsafe extern "C" fn(u32) = std::mem::transmute(SCRIPT_WAIT.load(std::sync::atomic::Ordering::Relaxed));
+    // A wait that does not wait (ViceHook going away) would hold the game here for good.
+    let mut at_once = 0;
+    while at_once < 100 {
+        every_frame();
+        let since = std::time::Instant::now();
+        wait(0);
+        at_once = if since.elapsed() < Duration::from_micros(50) { at_once + 1 } else { 0 };
+    }
+    log("ViceHook no longer waits for the next frame: the mod is not called by it any more");
+}
+
+#[cfg(windows)]
 #[no_mangle]
 pub unsafe extern "C" fn vise_plugin_init(host: *const c_void, info: *mut VisePluginInfo) -> i32 {
     if info.is_null() {
@@ -235,6 +292,7 @@ pub unsafe extern "C" fn vise_plugin_init(host: *const c_void, info: *mut VisePl
         return 0; // VISE_OK, without asking to be called: this copy does nothing.
     }
     log("loaded by VISE as a plugin");
+    BY_VISE.store(true, std::sync::atomic::Ordering::Relaxed);
     let host = host as *const ViseHost;
     if !host.is_null() && (*host).abi_major == 1 && (*host).size as usize >= std::mem::size_of::<ViseHost>() {
         if let Some(register) = (*host).register_tick {
@@ -365,6 +423,8 @@ pub(crate) fn keep_on() {
             log(&line);
         }
         states::poll();
+        #[cfg(windows)]
+        ask_vicehook();
         for _ in 0..10 {
             #[cfg(any(not(windows), test))]
             if pengvin::STOPPED.load(std::sync::atomic::Ordering::Relaxed) {
@@ -664,5 +724,12 @@ mod beside {
         // Kept under the old name, it is not its own neighbour.
         assert_eq!(super::relove_beside(&other), None);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn only_recast_dll_is_lmbs() {
+        let is = |f: &str| super::is_lmb_file(std::path::Path::new(f));
+        assert!(is("C:/LMB/mods/recast.dll") && is("C:/LMB/mods/ReCast.DLL"));
+        assert!(!is("C:/vodka/plugins/recast.asi") && !is("C:/game/winmm.dll") && !is("C:/LMB/mods/recast.dll.off"));
     }
 }
