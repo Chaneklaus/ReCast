@@ -1,6 +1,6 @@
-![ReCast](docs/recast-logo.png)
+<p align="right"><b>English</b> | <a href="README.es.md">Español</a></p>
 
-**English** | [Español](README.es.md)
+![ReCast](docs/recast-logo.png)
 
 A story-friendly GTA VI mod: play the story as any of its characters. One of 84 women takes Lucia's place and one of 224 men takes Jason's, each picked in the mod's menu and dressed for each scene. See the full list under [Playable characters](#playable-characters).
 
@@ -84,9 +84,7 @@ It grew out of Mandy's ReLove, which is discontinued. Mandy is one of the charac
 > [!WARNING]
 > **DO NOT USE MANDY'S RELOVE AND RECAST TOGETHER. USE ONLY ONE. REMOVE THE FILES OF MANDY'S RELOVE BEFORE YOU INSTALL RECAST.**
 
-- This is an early version. **Many of its functions have not been tested on most of the characters.** They are in the code and pass its own tests, but nobody has looked at them in the game one by one.
-- Expect things that look wrong on some characters, and maybe a crash. **Back up your saves before you try it.**
-- If something fails, please open an issue with the character's name, what you were doing, a screenshot and the file `protagonist-swap.log`, which is beside the mod.
+If something fails, please open an issue with the character's name, what you were doing, a screenshot and the file `protagonist-swap.log`, which is beside the mod.
 
 ## Open the menu
 

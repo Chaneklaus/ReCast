@@ -1,6 +1,6 @@
-![ReCast](docs/recast-logo.png)
+<p align="right"><a href="README.md">English</a> | <b>Español</b></p>
 
-[English](README.md) | **Español**
+![ReCast](docs/recast-logo.png)
 
 Un mod de GTA VI para jugar la historia como cualquiera de sus personajes. Tú eliges quién toma el lugar de Lucia, entre 84 mujeres, y quién el de Jason, entre 224 hombres. Se escogen desde el menú del mod y salen vestidos para cada escena. La lista completa está en [Personajes](#personajes).
 
@@ -86,9 +86,7 @@ Son 308, con el mismo nombre que tienen en el menú del mod. Haz clic en cada li
 > [!WARNING]
 > **NO USES MANDY'S RELOVE Y RECAST AL MISMO TIEMPO. ELIGE UNO. SI TIENES MANDY'S RELOVE, BORRA SUS ARCHIVOS ANTES DE INSTALAR RECAST.**
 
-- Es una versión temprana. **Muchas funciones no se han probado con la mayoría de los personajes.** Están en el código y pasan sus pruebas automáticas, pero nadie las ha revisado en el juego personaje por personaje.
-- Es normal que algunos se vean raros, y puede que el juego se cierre alguna vez. **Respalda tus partidas antes de probarlo.**
-- Si algo falla, abre un issue con el nombre del personaje, qué estabas haciendo, una captura y el archivo `protagonist-swap.log`, que está junto al mod.
+Si algo falla, abre un issue con el nombre del personaje, qué estabas haciendo, una captura y el archivo `protagonist-swap.log`, que está junto al mod.
 
 ## Cómo abrir el menú
 
