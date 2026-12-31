@@ -695,6 +695,9 @@ pub fn styled_played(index: usize) -> bool {
     player >= 0x1_0000
         && settings::styled(index)
         && (index != 0 || settings::lucia_hair())
+        // Asked every frame: only once taken (`ready_early`). Taken from here, while the save loads,
+        // the game stops (Tequila 1.0.0 with a man in Jason's place).
+        && lead.other.load(Relaxed) == settings::character(index).key
         && lead.wearing()
         && lead.body_theirs()
         && mem::u64(player as usize + 0x20).is_some_and(|r| r != 0 && r == lead.other_record.load(Relaxed) as u64)

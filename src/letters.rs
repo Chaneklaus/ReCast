@@ -10,11 +10,14 @@
 //! store where the map's search looks. Once it is in, the search is given that dictionary and its picture in place of
 //! the markers'. Till then, and without VISE or the menu's script: the game's letter of another who has the very same
 //! letters, or else the lead's own.
+//!
+//! Two more kinds of the game's pictures name the leads (2026-12-30): those for the two together, `J+L` and `J/L`, and
+//! their faces, small on the map and big where one is changed for the other. Both have only ours in their place.
 
 use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
 
 use crate::hook::{self, Patch, Regs};
-use crate::{ours, settings, wears::say, who::Letter};
+use crate::{ours, pair, settings, wears::say, who::Letter};
 
 /// Which register holds the name asked for.
 #[derive(Clone, Copy)]
@@ -38,7 +41,11 @@ const SEARCHES: [(usize, &[u8], Name, &str); 4] = [
 const DICTIONARY: u64 = 0x6d1c_c0f2_d547_99bb;
 /// Each lead's markers, as `ours::FORMS`: a mission's, the lead's own where they are, and the one in the corner of another icon.
 const MARKERS: [[u32; 3]; settings::LEADS] = [[0xfe3d_c9b5, 0xd5c8_a0cc, 0x8f02_7d27], [0x3fa6_ded3, 0x7fb9_3cf1, 0xd1f6_831a]];
-/// Its place among them: the game's letters are too big for it, so without ours it stays the lead's own.
+/// The markers of the two together, as `pair::FORMS`.
+const BOTH: [u32; pair::FORMS.len()] = [0x4db7_80e3, 0xaee1_aee3, 0x6991_2024, 0xceae_e92e, 0x2dc9_98fa];
+/// Each lead's faces, by dictionary: the markers', and the one of the big ones.
+const FACES: [(u64, [u32; settings::LEADS]); 2] = [(DICTIONARY, [0x333d_f4ff, 0x9293_28bb]), (0x93ab_527c_6576_1533, [0x8be0_862c, 0x4200_4f53])];
+/// The corner's place among a lead's: the game's letters are too big for it, so without ours it stays the lead's own.
 const CORNER: usize = 2;
 
 /// The letter of each character that the game has, by the id of `everyone.rs`: `blip_mission_<id>` in the map's
@@ -130,7 +137,7 @@ unsafe extern "win64" fn asked(regs: *mut Regs) {
 unsafe extern "win64" fn asked_r9(regs: *mut Regs) {
     // SAFETY: as above.
     let regs = unsafe { &mut *regs };
-    if let Some((dictionary, name)) = with_ours(regs.r8, regs.r9 as u32, ours::letter) {
+    if let Some((dictionary, name)) = with_ours(regs.r8, regs.r9 as u32, in_the_game) {
         regs.r8 = dictionary;
         regs.r9 = (regs.r9 & !0xffff_ffff) | u64::from(name);
         return;
@@ -138,13 +145,33 @@ unsafe extern "win64" fn asked_r9(regs: *mut Regs) {
     change(&mut regs.r9);
 }
 
-/// The dictionary and the name to look for in place of a lead's marker, where the letter is one of ours and in.
-fn with_ours(dictionary: u64, name: u32, letter: impl Fn(usize, usize) -> Option<(u64, u32)>) -> Option<(u64, u32)> {
-    if dictionary != DICTIONARY {
-        return None;
+/// What of ours stands for one of the game's: a lead's letter (by `ours::FORMS`), the two's (by `pair::FORMS`), a lead's face.
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Ours {
+    Letter(usize, usize),
+    Both(usize),
+    Face(usize),
+}
+
+fn in_the_game(which: Ours) -> Option<(u64, u32)> {
+    match which {
+        Ours::Letter(lead, marker) => ours::letter(lead, marker),
+        Ours::Both(form) => ours::both(form),
+        Ours::Face(lead) => ours::face(lead),
     }
-    let (lead, marker) = MARKERS.iter().enumerate().find_map(|(lead, m)| m.iter().position(|m| *m == name).map(|i| (lead, i)))?;
-    letter(lead, marker)
+}
+
+/// The dictionary and the name to look for in place of a lead's marker or face, where ours is in.
+fn with_ours(dictionary: u64, name: u32, there: impl Fn(Ours) -> Option<(u64, u32)>) -> Option<(u64, u32)> {
+    let face = FACES.iter().filter(|f| f.0 == dictionary).find_map(|f| f.1.iter().position(|n| *n == name)).map(Ours::Face);
+    let which = face.or_else(|| {
+        if dictionary != DICTIONARY {
+            return None;
+        }
+        let letter = MARKERS.iter().enumerate().find_map(|(lead, m)| m.iter().position(|m| *m == name).map(|i| Ours::Letter(lead, i)));
+        letter.or_else(|| BOTH.iter().position(|n| *n == name).map(Ours::Both))
+    })?;
+    there(which)
 }
 
 /// Apart from the mod's other hooks: when these cannot be placed, all else works.
@@ -201,6 +228,8 @@ mod tests {
             h.wrapping_add(h << 15)
         }
         assert_eq!(MARKERS, [["blip_mission_lucia", "blip_ambient_lucia", "blip_overlay_mission_l"], ["blip_mission_jason", "blip_ambient_jason", "blip_overlay_mission_j"]].map(|l| l.map(joaat)));
+        assert_eq!(BOTH, ["blip_mission_partner", "blip_ambient_partner", "blip_overlay_mission_partner", "blip_ambient_j_or_l", "blip_overlay_mission_j_or_l"].map(joaat));
+        assert_eq!(FACES.map(|f| f.1), [["blip_picker_lucia", "blip_picker_jason"], ["switch_lucia", "switch_jason"]].map(|l| l.map(joaat)));
         for (id, hash) in LETTERS {
             let named = match id {
                 "mandy" => "mattia",
@@ -245,13 +274,24 @@ mod tests {
     /// Ours in the map's search: only for the leads' markers in their own dictionary, and only once it is in.
     #[test]
     fn ours_in_the_map() {
-        let there = |lead: usize, marker: usize| (lead == 1).then_some((0x1000 + marker as u64, 77));
+        let there = |which| match which {
+            Ours::Letter(lead, marker) => (lead == 1).then_some((0x1000 + marker as u64, 77)),
+            Ours::Both(form) => Some((0x2000 + form as u64, 78)),
+            Ours::Face(lead) => Some((0x3000 + lead as u64, 79)),
+        };
         assert_eq!(with_ours(DICTIONARY, 0x3fa6_ded3, there), Some((0x1000, 77)));
         assert_eq!(with_ours(DICTIONARY, 0x7fb9_3cf1, there), Some((0x1001, 77)));
         assert_eq!(with_ours(DICTIONARY, 0xd1f6_831a, there), Some((0x1002, 77)));
         assert_eq!(with_ours(DICTIONARY, 0xfe3d_c9b5, there), None);
         assert_eq!(with_ours(DICTIONARY, 0x1234, there), None);
         assert_eq!(with_ours(DICTIONARY + 1, 0x3fa6_ded3, there), None);
+        assert_eq!(BOTH.map(|n| with_ours(DICTIONARY, n, there)), [0, 1, 2, 3, 4].map(|i| Some((0x2000 + i, 78))));
+        // The faces, each in its own dictionary.
+        for (dictionary, names) in FACES {
+            assert_eq!(names.map(|n| with_ours(dictionary, n, there)), [Some((0x3000, 79)), Some((0x3001, 79))]);
+        }
+        assert_eq!(with_ours(FACES[1].0, FACES[0].1[0], there), None);
+        assert_eq!(with_ours(FACES[1].0, BOTH[0], there), None);
     }
 
     /// The three entries against the game's file: `GAME_EXE=... cargo test`.

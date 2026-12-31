@@ -5,8 +5,10 @@
 //! loaded once, and given back when it is not wanted any more, when the script stops and, as every picture of the
 //! menu's, when a save starts to load (the game closed with one of VISE's in its store then), a few frames after.
 //!
-//! VISE has few places for the pictures of all the scripts together (16): eight at most are asked for, the letter of a
-//! mission, of the lead where they are and of the corner, and the photo for each lead; the letters first. The photo is shown where the phone draws the lead's own
+//! VISE had few places for the pictures of all the scripts together (16, and 64 from its 0.9.5 on): the first eight are the letter of a
+//! mission, of the lead where they are and of the corner, and the photo for each lead; the letters first. With the 64, also
+//! the letters of the two together (`pair`), which are not files but drawn here, and so are the face of each lead, for where the
+//! game shows who can be played, and the two faces in one picture, for the card of what both can do. The photo is shown where the phone draws the lead's own
 //! picture (game+0x4037a10, where VISE changes it: `picture_bind`); once given back, VISE leaves that place to the
 //! game's (read in VISE 0.4.0's own code, 2026-12-22), so nothing of it stays with another character.
 //!
@@ -16,8 +18,9 @@
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering::Relaxed};
 
+use crate::pair::Drawn;
 use crate::who::{self, Letter};
-use crate::{called, mem, settings, tile, wears::say};
+use crate::{called, mem, pair, settings, tile, wears::say};
 
 /// The game's store of pictures, by their 64-bit hash, and what its first field points at. As the game's own
 /// routines go through it (game+0x1a2fed0, game+0x3b530); worked so in ReLove's 1.3.1 test o.
@@ -25,12 +28,18 @@ const STORE: usize = 0xab4_2e88;
 const STORE_KIND: usize = 0x61c_f7c0;
 
 /// In the mod's page: how many entries, and the entries: what it is asked with (0: nothing; another number with
-/// every change), how many of the game's pictures it is shown for, those (three at most), the file, the name.
-const AT: usize = tile::PAGE + 0x200;
-const ENTRY: usize = 0x100;
-const MOST: usize = 4 * settings::LEADS;
+/// every change), how many of the game's pictures it is shown for, where in the page it is drawn (0: it is a file), those (three at most), the file, the name.
+pub const AT: usize = tile::PAGE + 0x1000;
+const ENTRY: usize = 0xf0;
+/// Those for the few places, and all.
+const FEW: usize = 4 * settings::LEADS;
+const MOST: usize = FEW + pair::FORMS.len() + settings::LEADS + 1;
+/// Where the ones drawn are, one after the other.
+const DRAWN: usize = tile::PAGE + 0x4000;
+/// `task_partner`: both leads on the card of a mission.
+const BOTH_FACES: u64 = 0xd10c_55be_063c_c47e;
 const FILE: usize = 0x20;
-const NAME: usize = 0x90;
+const NAME: usize = 0x88;
 
 static BASE: AtomicUsize = AtomicUsize::new(0);
 /// The forms of a letter, one for each marker of a lead (`letters::MARKERS`), as the files have them: white for a
@@ -38,6 +47,9 @@ static BASE: AtomicUsize = AtomicUsize::new(0);
 pub const FORMS: [&str; 3] = ["mission", "ambient", "overlay"];
 /// The letters of ours for each lead's markers, by their key in the store (0: none).
 static LETTERS: [[AtomicU64; FORMS.len()]; settings::LEADS] = [const { [const { AtomicU64::new(0) }; FORMS.len()] }; settings::LEADS];
+/// Those of the two leads together, by `pair::FORMS`, and the faces.
+static PAIRS: [AtomicU64; pair::FORMS.len()] = [const { AtomicU64::new(0) }; pair::FORMS.len()];
+static FACES: [AtomicU64; settings::LEADS] = [const { AtomicU64::new(0) }; settings::LEADS];
 static TOLD: Mutex<Vec<Asked>> = Mutex::new(Vec::new());
 static CHANGES: AtomicU32 = AtomicU32::new(0);
 static SEEN_IN: [AtomicBool; settings::LEADS] = [const { AtomicBool::new(false) }; settings::LEADS];
@@ -48,6 +60,8 @@ pub struct Asked {
     pub file: String,
     pub name: String,
     pub shown_for: Vec<u64>,
+    /// Drawn here, in place of a file.
+    pub drawn: Option<Drawn>,
 }
 
 /// The key VISE gives a picture by its name (`vise.mm3_64`): the first half of murmur3's 128 bits.
@@ -127,11 +141,45 @@ fn store() -> Option<usize> {
 /// The letter of ours for this marker of a lead (by `FORMS`), once it is in the game: its
 /// dictionary and its name in it. Read anew each time: the script gives it back before a save loads.
 pub fn letter(lead: usize, marker: usize) -> Option<(u64, u32)> {
-    let key = LETTERS[lead][marker].load(Relaxed);
+    there(&LETTERS[lead][marker], 64)
+}
+
+/// The same for the letters of the two together (by `pair::FORMS`).
+pub fn both(form: usize) -> Option<(u64, u32)> {
+    there(&PAIRS[form], pair::SIDE as u32)
+}
+
+/// The same for the face of who plays a lead.
+pub fn face(lead: usize) -> Option<(u64, u32)> {
+    there(&FACES[lead], pair::FACE_SIDE as u32)
+}
+
+fn there(key: &AtomicU64, side: u32) -> Option<(u64, u32)> {
+    let key = key.load(Relaxed);
     if key == 0 {
         return None;
     }
-    Some((key, picture(store()?, key, 64)?))
+    Some((key, picture(store()?, key, side)?))
+}
+
+pub fn name_of(letter: Letter) -> &'static str {
+    match letter {
+        Letter::Game(l) | Letter::Own(l, _) => l,
+    }
+}
+
+/// The two leads' letters together, Jason's first; none while both have their own.
+fn pair_of(letters: [Option<Letter>; settings::LEADS]) -> Option<[&'static str; 2]> {
+    let of = |lead: usize, own| letters[lead].map_or(own, name_of);
+    letters.iter().any(Option::is_some).then(|| [of(1, "j"), of(0, "l")])
+}
+
+fn pair_name(form: usize, [jason, lucia]: [&str; 2]) -> String {
+    format!("recast_{}_{jason}_and_{lucia}", pair::FORMS[form])
+}
+
+fn face_name(lead: usize, id: &str) -> String {
+    format!("recast_face_{}_{id}", ["lucia", "jason"][lead])
 }
 
 /// The picture of ours of a letter in one of its forms; none where the game has that one.
@@ -142,21 +190,36 @@ fn picture_name(letter: Option<Letter>, form: usize) -> Option<String> {
     }
 }
 
-/// What is asked for with these letters and photos, each lead's: up to three of the letters, one of the photo.
-fn wanted(letters: [Option<Letter>; settings::LEADS], photos: [Option<&'static str>; settings::LEADS]) -> Vec<Asked> {
+/// What is asked for with these letters, photos and faces, each lead's: up to three of the letters, one of the photo; then
+/// those of the two together and the faces, which wait where the places are few.
+fn wanted(letters: [Option<Letter>; settings::LEADS], photos: [Option<&'static str>; settings::LEADS], faces: [Option<&'static str>; settings::LEADS]) -> Vec<Asked> {
     let mut all: Vec<Asked> = Vec::new();
     for letter in letters {
         for name in (0..FORMS.len()).filter_map(|form| picture_name(letter, form)) {
             // The two may have the same letters.
             if all.iter().all(|a| a.name != name) {
-                all.push(Asked { file: format!("letras/{}.png", &name["recast_".len()..]), name, shown_for: Vec::new() });
+                all.push(Asked { file: format!("letras/{}.png", &name["recast_".len()..]), name, shown_for: Vec::new(), drawn: None });
             }
         }
     }
     for lead in 0..settings::LEADS {
         if let Some(id) = photos[lead] {
-            all.push(Asked { file: format!("fotos/{id}.png"), name: format!("recast_photo_{}_{id}", ["lucia", "jason"][lead]), shown_for: called::LEADS_PICTURES[lead].to_vec() });
+            all.push(Asked { file: format!("fotos/{id}.png"), name: format!("recast_photo_{}_{id}", ["lucia", "jason"][lead]), shown_for: called::LEADS_PICTURES[lead].to_vec(), drawn: None });
         }
+    }
+    if let Some(p) = pair_of(letters) {
+        for form in 0..pair::FORMS.len() {
+            all.push(Asked { file: String::new(), name: pair_name(form, p), shown_for: Vec::new(), drawn: Some(Drawn::Letters(form, pair::label(p[0]), pair::label(p[1]))) });
+        }
+    }
+    for lead in 0..settings::LEADS {
+        if let Some(id) = faces[lead] {
+            all.push(Asked { file: String::new(), name: face_name(lead, id), shown_for: Vec::new(), drawn: Some(Drawn::Face(id)) });
+        }
+    }
+    if faces.iter().any(Option::is_some) {
+        let (jason, lucia) = (faces[1].unwrap_or("jason"), faces[0].unwrap_or("lucia"));
+        all.push(Asked { file: String::new(), name: format!("recast_faces_{jason}_and_{lucia}"), shown_for: vec![BOTH_FACES], drawn: Some(Drawn::Faces(jason, lucia)) });
     }
     all
 }
@@ -183,22 +246,27 @@ pub fn letters_of(id: &str) -> Option<Letter> {
 
 /// What the two leads need now: called every frame, cheap.
 pub fn frame() {
-    type Now = ([Option<Letter>; settings::LEADS], [Option<&'static str>; settings::LEADS]);
+    type Now = ([Option<Letter>; settings::LEADS], [Option<&'static str>; settings::LEADS], [Option<&'static str>; settings::LEADS]);
     static LAST: Mutex<Option<Now>> = Mutex::new(None);
     let on = !settings::restore() && settings::swap_places();
     let who = [0, 1].map(|l| settings::character(l));
     let letters = [0, 1].map(|l| if on && settings::map_letter() && who[l].key != 0 { letters_of(who[l].id) } else { None });
     let photos = [0, 1].map(|l| if on && who[l].key != 0 { photo_of(who[l].id) } else { None });
-    let now = (letters, photos);
+    let faces = [0, 1].map(|l| if on && who[l].key != 0 { Some(who[l].id) } else { None });
+    let now = (letters, photos, faces);
     if let Ok(mut last) = LAST.lock() {
         if *last != Some(now) {
             for lead in 0..settings::LEADS {
                 for form in 0..FORMS.len() {
                     LETTERS[lead][form].store(picture_name(letters[lead], form).map_or(0, |name| key_of(&name)), Relaxed);
                 }
+                FACES[lead].store(faces[lead].map_or(0, |id| key_of(&face_name(lead, id))), Relaxed);
+            }
+            for form in 0..pair::FORMS.len() {
+                PAIRS[form].store(pair_of(letters).map_or(0, |p| key_of(&pair_name(form, p))), Relaxed);
             }
             // Until the page can be written, again in the next frame.
-            *last = tell(wanted(letters, photos)).then_some(now);
+            *last = tell(wanted(letters, photos, faces)).then_some(now);
         }
     }
     for lead in 0..settings::LEADS {
@@ -226,6 +294,14 @@ fn tell(all: Vec<Asked>) -> bool {
     if *told == all {
         return true;
     }
+    // The drawn ones before the list that says where they are.
+    let mut at = DRAWN;
+    for d in all.iter().filter_map(|a| a.drawn.as_ref()) {
+        if d.picture().is_some_and(|p| !tile::write(at, &p)) {
+            return false;
+        }
+        at += d.bytes();
+    }
     if !tile::write(AT, &page_of(&all, CHANGES.load(Relaxed) + 1)) {
         return false;
     }
@@ -240,9 +316,16 @@ fn page_of(all: &[Asked], change: u32) -> Vec<u8> {
     let mut b = vec![0u8; 16 + MOST * ENTRY];
     b[..4].copy_from_slice(&change.to_le_bytes());
     b[4..8].copy_from_slice(&(all.len().min(MOST) as u32).to_le_bytes());
+    let mut at = DRAWN - tile::PAGE;
     for (i, a) in all.iter().take(MOST).enumerate() {
         let e = &mut b[16 + i * ENTRY..][..ENTRY];
         e[..4].copy_from_slice(&(a.shown_for.len() as u32).to_le_bytes());
+        if let Some(d) = &a.drawn {
+            // Where it is, and in the file's place how wide.
+            e[4..8].copy_from_slice(&(at as u32).to_le_bytes());
+            e[FILE..][..4].copy_from_slice(&(d.side() as u32).to_le_bytes());
+            at += d.bytes();
+        }
         for (j, key) in a.shown_for.iter().enumerate() {
             e[8 + j * 8..][..8].copy_from_slice(&key.to_le_bytes());
         }
@@ -302,7 +385,8 @@ pub mod tests {
             if let Some(id) = photo {
                 png(&format!("fotos/{id}.png"), 128);
             }
-            let asked = wanted([Some(letter); 2], [photo; 2]);
+            let asked = wanted([Some(letter); 2], [photo; 2], [Some(c.0); 2]);
+            assert_eq!(asked.len(), 2 + usize::from(own) + 2 * usize::from(photo.is_some()) + pair::FORMS.len() + 3, "{}", c.0);
             assert_eq!(asked.iter().filter(|a| a.file.starts_with("letras/")).count(), 2 + usize::from(own), "{}", c.0);
             for a in &asked {
                 assert!(a.file.len() < NAME - FILE && a.name.len() < ENTRY - NAME, "{}", a.name);
@@ -322,7 +406,7 @@ pub mod tests {
     #[test]
     fn what_is_asked_for() {
         let own = |l| Some(Letter::Own(l, 0));
-        let names = |l, p| wanted(l, p).into_iter().map(|a| a.name).collect::<Vec<_>>();
+        let names = |l, p| wanted(l, p, [None; 2]).into_iter().filter(|a| a.drawn.is_none()).map(|a| a.name).collect::<Vec<_>>();
         assert!(names([None, None], [None, None]).is_empty());
         assert_eq!(names([own("a"), None], [None, Some("abel")]), ["recast_mission_a", "recast_ambient_a", "recast_overlay_a", "recast_photo_jason_abel"]);
         // Mandy keeps the game's M for a mission.
@@ -330,18 +414,31 @@ pub mod tests {
         // The same letters for both: once.
         assert_eq!(names([own("a"), own("a")], [Some("ali"), Some("abel")]).len(), 5);
         // The letters first, which are wanted sooner.
-        let most = wanted([own("a"), own("b")], [Some("ali"), Some("bj")]);
+        let most = wanted([own("a"), own("b")], [Some("ali"), Some("bj")], [Some("ali"), Some("bj")]);
         assert!(most[..6].iter().all(|a| a.file.starts_with("letras/")));
         assert_eq!(most.len(), MOST);
         assert_eq!((most[6].shown_for.len(), most[7].shown_for.len()), (3, 2));
         let b = page_of(&most, 7);
-        assert!(b.len() + 0x200 <= 0x1000);
-        assert_eq!((b[0], b[4]), (7, 8));
+        assert!(AT + b.len() <= DRAWN && DRAWN + most.iter().filter_map(|a| a.drawn.as_ref()).map(Drawn::bytes).sum::<usize>() <= tile::PAGE + tile::SIZE);
+        assert_eq!((b[0], b[4]), (7, 16));
+        // The two together come after those for the few places, each with where it is drawn; the faces last.
+        let at = |i: usize| u32::from_le_bytes(b[16 + i * ENTRY + 4..][..4].try_into().unwrap());
+        assert_eq!([7, 8, 9, 12, 13, 14, 15].map(at), [0, 0x4000, 0x8000, 0x1_4000, 0x1_8000, 0x2_8000, 0x3_8000]);
+        assert_eq!([12, 13].map(|i| b[16 + i * ENTRY + FILE]), [64, 128]);
+        assert_eq!((most[FEW].name.as_str(), most[FEW].drawn.clone()), ("recast_mission_both_b_and_a", Some(Drawn::Letters(0, "B".into(), "A".into()))));
+        assert_eq!((most[13].name.as_str(), &most[14].drawn), ("recast_face_lucia_ali", &Some(Drawn::Face("bj"))));
+        assert_eq!((&most[15].drawn, &most[15].shown_for), (&Some(Drawn::Faces("bj", "ali")), &vec![BOTH_FACES]));
+        // The lead nobody stands for is there as they are.
+        assert_eq!(wanted([None; 2], [None; 2], [Some("ali"), None])[1].drawn, Some(Drawn::Faces("jason", "ali")));
+        // One lead with someone else: the other keeps their own letter. Neither: the game's.
+        assert_eq!(pair_of([letters_of("valentina"), None]), Some(["j", "v_a"]));
+        assert_eq!(pair_of([None, own("ab")]), Some(["ab", "l"]));
+        assert_eq!(pair_of([None, None]), None);
         let e = &b[16 + 6 * ENTRY..];
         assert_eq!((e[0], &e[FILE..FILE + 14], &e[NAME..NAME + 23]), (3, &b"fotos/ali.png\0"[..], &b"recast_photo_lucia_ali\0"[..]));
         // The script reads the same places.
         let menu = include_str!("../menu/recast.luau");
-        for needed in [format!("0x{AT:012X}, {})", b.len()), format!("buffer.readu32(b, 4), {MOST})"), format!("16 + (i - 1) * {ENTRY}"), format!("text(at + {FILE}, {})", NAME - FILE), format!("text(at + {NAME}, {})", ENTRY - NAME)] {
+        for needed in [format!("0x{AT:012X}, {})", b.len()), format!("buffer.readu32(b, 4), if MANY then {MOST} else {FEW})"), format!("0x{:012X} + ", tile::PAGE), format!("buffer.readu32(b, at + {FILE})"), format!("16 + (i - 1) * {ENTRY}"), format!("text(at + {FILE}, {})", NAME - FILE), format!("text(at + {NAME}, {})", ENTRY - NAME)] {
             assert!(menu.contains(&needed), "{needed}");
         }
     }

@@ -60,8 +60,10 @@ const FREE_STOP_BYTES: [u8; 6] = [0xCC, 0xE9, 0x6B, 0xFF, 0xFF, 0xFF];
 /// and 128 for the special walks; at +24 the walk chosen (0: auto), at +28 the one in use (0: none yet). At
 /// +32 and +64 the ids of who is chosen for Lucia and for Jason, at +96 the menu's count they are from, and
 /// at +100 1 once they are said (`chosen`). From
-/// +0x200 on, the pictures of ours the menu's script is to load (`ours`). At `NOTICE`, what the player is to be told.
+/// +0x1000 on, the pictures of ours the menu's script is to load (`ours`). At `NOTICE`, what the player is to be told.
 pub const PAGE: usize = 0x4d52_4c00_0000;
+/// The rest, from +0x1000 on, is for the pictures of ours (`ours`).
+pub const SIZE: usize = 0x5_0000;
 #[cfg(windows)]
 const MARK: u32 = 0x5944_4e4d;
 
@@ -136,7 +138,7 @@ fn board() {
 #[cfg(windows)]
 fn make_board() {
     // SAFETY: a page of our own at a free address, or none.
-    let page = unsafe { VirtualAlloc(PAGE as *const c_void, 0x1000, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE) } as usize;
+    let page = unsafe { VirtualAlloc(PAGE as *const c_void, SIZE, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE) } as usize;
     if page != PAGE {
         say(format_args!("tile: no page at {PAGE:#x}: no switches and no portraits in the menu"));
         return;
@@ -201,7 +203,7 @@ const WHO: usize = 32;
 /// What the script of the menu is to read in the page at `at` (`ours`); false when there is no page.
 pub fn write(at: usize, bytes: &[u8]) -> bool {
     let board = BOARD.load(Relaxed);
-    if board == 0 || at < board || at + bytes.len() > board + 0x1000 {
+    if board == 0 || at < board || at + bytes.len() > board + SIZE {
         return false;
     }
     // SAFETY: within our page, never freed; the script reads it on this same thread.
@@ -286,7 +288,7 @@ mod tests {
         notice(3, 5, &"a".repeat(300));
         notice(3, 9, "b");
         let mut words = [0u8; WORDS];
-        assert!(NOTICE >= PAGE + 0x200 + 2064 && mem::bytes(NOTICE + 8, &mut words) && words[..WORDS - 1].iter().all(|c| *c == b'a') && words[WORDS - 1] == 0);
+        assert!(NOTICE + 8 + WORDS <= crate::ours::AT && mem::bytes(NOTICE + 8, &mut words) && words[..WORDS - 1].iter().all(|c| *c == b'a') && words[WORDS - 1] == 0);
         assert_eq!((mem::u32(NOTICE), mem::u32(NOTICE + 4)), (Some(3), Some(5)));
         anim_board(64 | 1 | 32, 0, 3);
         assert_eq!([20, 24, 28].map(|i| mem::u32(PAGE + i)), [Some(97), Some(0), Some(3)]);
@@ -312,7 +314,7 @@ mod tests {
         assert_eq!((who(3).as_str(), who(4).as_str()), ("kat", "jason"));
         assert_eq!((who(0).as_str(), who(1).as_str(), mem::u32(PAGE + 96), mem::u32(PAGE + 100)), ("mandy", "cal", Some(3), Some(1)));
         // The rest of the page as it was.
-        assert_eq!((read()[4], mem::u32(PAGE + 28), mem::u32(PAGE + 0x200)), (Some(6), Some(1), Some(0)));
+        assert_eq!((read()[4], mem::u32(PAGE + 28), mem::u32(crate::ours::AT)), (Some(6), Some(1), Some(0)));
         // The script has the same address and mark, and no picture any more.
         let script = include_str!("../menu/mandys-relove-reset.luau");
         for needed in [format!("0x{PAGE:012X}"), format!("0x{MARK:08X}")] {

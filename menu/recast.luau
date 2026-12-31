@@ -1661,8 +1661,10 @@ end
 -- another is asked for. As the portraits, they are given back when a save loads (and loaded again after it) and when
 -- the script stops.
 -- VISE has 16 places for the pictures of every script: the mod's and the menu's take PICTURES_MOST at most, also
--- those still to be freed, and the menu's leave room for the mod's.
-local PICTURES_MOST = 14
+-- those still to be freed, and the menu's leave room for the mod's. It has 64 since its 0.9.5, which is told by what else
+-- came in it (save_reset): only then are those after the eighth loaded, the letters of both leads together and their faces.
+local MANY = type((vise :: any).gameui) == "table" and type((vise :: any).gameui.save_reset) == "function"
+local PICTURES_MOST = if MANY then 28 else 14
 local ours: any = { change = -1, wanted = {}, order = {}, held = {}, failed = {}, wait = 0 }
 -- The menu's picture of the buttons counts too (set below, with it).
 function ours.menu_has(): number
@@ -1682,7 +1684,7 @@ function ours.places(coming: boolean): number
     return n
 end
 function ours.read()
-    local ok, b = pcall((vise :: any).memory.read, 0x4D524C000200, 2064)
+    local ok, b = pcall((vise :: any).memory.read, 0x4D524C001000, 3856)
     if not ok or b == nil then
         return
     end
@@ -1696,16 +1698,18 @@ function ours.read()
     local function text(at: number, most: number): string
         return string.match(buffer.readstring(b, at, most), "^[^%z]*") or ""
     end
-    for i = 1, math.min(buffer.readu32(b, 4), 8) do
-        local at = 16 + (i - 1) * 256
+    for i = 1, math.min(buffer.readu32(b, 4), if MANY then 16 else 8) do
+        local at = 16 + (i - 1) * 240
         local shown_for = {}
         for j = 1, math.min(buffer.readu32(b, at), 3) do
             -- As text: a number of a script does not hold 64 bits.
             local low, high = buffer.readu32(b, at + j * 8), buffer.readu32(b, at + j * 8 + 4)
             table.insert(shown_for, string.format("0x%08X%08X", high, low))
         end
-        local name = text(at + 144, 112)
-        ours.wanted[name] = { name = name, file = PORTRAIT_DIR .. text(at + 32, 112), shown_for = shown_for }
+        local name = text(at + 136, 104)
+        -- Not a file: where the mod drew it in its page, and how wide it is.
+        local drawn, side = buffer.readu32(b, at + 4), buffer.readu32(b, at + 32)
+        ours.wanted[name] = { name = name, file = PORTRAIT_DIR .. text(at + 32, 104), drawn = drawn, side = side, shown_for = shown_for }
         table.insert(ours.order, name)
     end
 end
@@ -1757,7 +1761,25 @@ function ours.tick()
                     return
                 end
             end
-            local ok, key, why = pcall(g.picture_load, w.file, name)
+            local ok, key, why
+            if w.drawn == 0 then
+                ok, key, why = pcall(g.picture_load, w.file, name)
+            else
+                -- 4096 at a time, the most a read gives.
+                local size = w.side * w.side * 4
+                local pixels = buffer.create(size)
+                for part = 0, size - 1, 4096 do
+                    ok, key = pcall((vise :: any).memory.read, 0x4D524C000000 + w.drawn + part, 4096)
+                    if not ok or key == nil then
+                        ok, key, why = true, false, "not read"
+                        break
+                    end
+                    buffer.copy(pixels, part, key)
+                end
+                if key then
+                    ok, key, why = pcall(g.picture_rgba, name, w.side, w.side, pixels)
+                end
+            end
             if ok and type(key) == "string" then
                 ours.held[name] = { pic = { key = key, name = name }, shown_for = {} }
                 for _, own in ipairs(w.shown_for) do

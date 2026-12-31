@@ -112,7 +112,7 @@ After you pick a character, save your game and load it again to see the change.
 - The game's exercise. The muscle and the weight Lucia or Jason gains show on whoever plays them, grown from that one's own shape. A few bodies hardly change at the levels where they already have that shape. `fitness = off` turns it off.
 - The game's dirt and running make-up, and a save with dirt left in its outfits is mended. The dirt some of Jason's outfits come with stays on them.
 - Their name in the game's texts, where the game names them for certain, and their picture in the phone: the game's, or a photo of the menu's.
-- Their letter on the map in place of the `L` or the `J`, in the game's own lettering: on missions, where they are, and in the corner of another icon. `map_letter = off` turns it off.
+- Their letter on the map in place of the `L` or the `J`, in the game's own lettering: on missions, where they are, in the corner of another icon, and together on the missions for both. `map_letter = off` turns it off.
 - A clean way back. Once the default is picked again, or the mod is off, Lucia and Jason have their own body and exercise in the next outfit, with the clothes of the save. Lucia gets her own hairstyle back too. Jason's hairstyle and beard can stay as the ones picked last: change them at the barber's.
 
 Lucia's place and Jason's are apart: what is picked, reset or trained for one changes nothing of the other.
@@ -123,6 +123,8 @@ Lucia's place and Jason's are apart: what is picked, reset or trained for one ch
 - Fixed: the picture in the race ranking and the mini-golf score table turned into a white square from the second time you opened it. Thanks to sandersonie-bit for the report.
 - Fixed: with LMB, the game's texts kept Lucia's and Jason's names instead of the character's.
 - Fixed: with Tequila 1.0.0 in Native mode, the names in the game's texts did not change, and the character's picture in the phone could stay empty and crash the game. Thanks to lowroar-enjoyer for the report.
+- Fixed: missions for both leads kept `J+L` or `J/L` on the map. Now they have the letters of who you play. It needs VISE 0.9.5 or newer.
+- Fixed: the card of those missions showed Jason and Lucia. Now it shows who you play. It needs VISE 0.9.5 or newer.
 - Fixed: closing the menu with F3 while you were searching left the keyboard on the screen.
 - Fixed: ReCast no longer adds everyday clothes or sleepwear when a scene requests Lucia's full body without garments. Thanks to Medved1917 for the report.
 - Fixed: going back to Lucia after Alicia, Andrea, Bianca, Camila, Cellerica Natalie, Janice, Marta, Selina or Vanessa could leave her without a head, also with Uninstall.
@@ -196,7 +198,7 @@ Experimental, and not tested inside the game yet. It runs natively with PengVIn 
 4. Copy the whole folder `recast` into that mods folder and switch on ReCast in the Mods tab.
 5. In the game, press F3, or LB + D-pad left on a controller, to open the menu.
 
-Do not use the files for Windows: PengVIn does not load `.asi` files. The settings file, the log and your favorites are in `.pengvin/data/recast/` inside the mods folder. The photos the mod adds to the phone and its letters on the map are not shown on Linux: you see the game's.
+Do not use the files for Windows: PengVIn does not load `.asi` files. The settings file, the log and your favorites are in `.pengvin/data/recast/` inside the mods folder. The photos the mod adds to the phone, its letters on the map and its faces on the cards of missions are not shown on Linux: you see the game's.
 
 If something fails, please open an issue with your distribution, your graphics card, your PengVIn version, a screenshot and `protagonist-swap.log`.
 

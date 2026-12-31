@@ -39,6 +39,7 @@ mod mirror;
 mod orders;
 mod others;
 mod ours;
+mod pair;
 #[cfg(any(not(windows), test))]
 mod pengvin;
 #[cfg(any(not(windows), test))]
