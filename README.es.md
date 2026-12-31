@@ -116,10 +116,26 @@ El menú está en inglés. Aquí dejo los nombres de las opciones tal como apare
 - El ejercicio. El músculo y el peso que ganan Lucia o Jason se notan en quien esté en su lugar, a partir de su propia complexión. Hay cuerpos que casi no cambian porque ya vienen así. Se apaga con `fitness = off`.
 - La suciedad y el maquillaje corrido del juego. Si tu partida tenía suciedad pegada en la ropa, el mod la arregla. La que ya traen de fábrica algunos conjuntos de Jason sí se queda.
 - Su nombre en los textos del juego, cuando es seguro que hablan de ese personaje, y su foto en el teléfono: la del juego, o la del menú si el juego no tiene.
-- Su letra en el mapa en lugar de la `L` o la `J`, con el mismo tipo de letra del juego. Se apaga con `map_letter = off`.
-- Vuelta atrás sin problemas. Si regresas al personaje original o apagas el mod, Lucia y Jason recuperan su cuerpo, su pelo y su ejercicio en el siguiente cambio de ropa, con la ropa de tu partida.
+- Su letra en el mapa en lugar de la `L` o la `J`, con el mismo tipo de letra del juego. En las misiones para los dos salen las letras de ambos. Se apaga con `map_letter = off`.
+- Vuelta atrás sin problemas. Si regresas al personaje original o apagas el mod, Lucia y Jason recuperan su cuerpo y su ejercicio en el siguiente cambio de ropa, con la ropa de tu partida. Lucia también recupera su peinado. A Jason se le pueden quedar el peinado y la barba que elegiste al último: cámbiaselos en la barbería.
 
 El lugar de Lucia y el de Jason van por separado. Lo que elijas, restablezcas o entrenes en uno no afecta al otro.
+
+## Novedades de la 1.2.0
+
+- Nuevo: una carpeta para LMB en el zip de Windows, con el mod como `recast.dll`.
+- Corregido: la línea que dejaba en la cadera una quemadura de sol. Gracias a ajookj2929-ctrl y jzd930909 por avisar.
+- Corregido: la foto de la tabla de carreras y la del marcador de minigolf se volvía un cuadro blanco a partir de la segunda vez que la abrías. Gracias a sandersonie-bit por avisar.
+- Corregido: en LMB, los textos del juego seguían diciendo Lucia y Jason en lugar del nombre de tu personaje.
+- Corregido: en Tequila 1.0.0 con el modo Native no cambiaban los nombres en los textos, y la foto del personaje en el teléfono podía quedarse vacía y cerrar el juego. Gracias a lowroar-enjoyer por avisar.
+- Corregido: las misiones para los dos seguían saliendo en el mapa con `J+L` o `J/L`. Ahora llevan las letras de quienes estás usando. Necesita VISE 0.9.5 o más nuevo.
+- Corregido: la ficha de esas misiones mostraba a Jason y a Lucia. Ahora muestra a tus personajes. Necesita VISE 0.9.5 o más nuevo.
+- Corregido: si cerrabas el menú con F3 mientras buscabas a alguien, el teclado se quedaba en la pantalla.
+- Corregido: ReCast ya no agrega ropa de diario ni pijama cuando una escena pide el cuerpo completo de Lucia sin prendas. Gracias a Medved1917 por avisar.
+- Corregido: al volver a Lucia después de usar a Alicia, Andrea, Bianca, Camila, Cellerica Natalie, Janice, Marta, Selina o Vanessa, podía quedarse sin cabeza, también con Uninstall.
+- Corregido: recién instalado el mod, Lucia ya salía como Mandy sin que eligieras a nadie. Ahora es ella misma hasta que escojas.
+- Corregido: después de elegir a alguien nuevo, las opciones de restablecer mencionaban a ese personaje y no al que estabas usando.
+- Corregido: el mod no leía el archivo de ajustes si lo guardabas con ciertos editores, y Uninstall no hacía nada con él.
 
 ## Novedades de la 1.1.1
 
@@ -140,25 +156,35 @@ El lugar de Lucia y el de Jason van por separado. Lo que elijas, restablezcas o 
 
 1. Respalda tus partidas y cierra el juego.
 2. Si tienes Mandy's ReLove, o un ReCast de cuando sus archivos todavía usaban los nombres viejos, borra primero `plugins/mandy-love.asi`, `scripts/mandys-relove.luau` y `scripts/mandys-relove-reset.luau`. Mientras `mandy-love.asi` siga ahí, ReCast no se enciende, y lo dice en `protagonist-swap.log`.
-3. Descarga `ReCast-1.1.1-Windows.zip` desde [la última versión](https://github.com/Chaneklaus/ReCast/releases/latest).
+3. Descarga `ReCast-1.2.0-Windows.zip` desde [la última versión](https://github.com/Chaneklaus/ReCast/releases/latest).
 4. Copia las carpetas `plugins` y `scripts` del zip en la carpeta desde donde juegas.
 5. Ya en el juego, abre el menú con F3, o con LB + cruceta izquierda en el control.
 
+### Si juegas en LMB
+
+LMB carga los mods como `.dll` desde su propia carpeta `mods`, por eso tiene su carpeta aparte en el zip.
+
+1. Haz los pasos 1 a 3 de arriba. VISE va en la carpeta donde está `larp.exe`.
+2. Abre la carpeta `LMB` del zip y copia sus carpetas `mods` y `scripts` en la carpeta donde está `larp.exe`.
+3. Si ya tenías ReCast ahí, pasa `protagonist-swap.ini` de `plugins` a `mods` para conservar tus ajustes y borra `plugins/recast.asi`. Usa solo uno de los dos.
+
+### Ajustes
+
 Los ajustes están en `protagonist-swap.ini`, que se crea junto al mod la primera vez que lo usas. Mandy's ReLove usa un archivo con el mismo nombre.
 
-Si prefieres tomar los archivos de este repositorio en lugar del zip, `mod/recast.asi` va en `plugins`, y `menu/recast.luau` va en `scripts` junto con toda la carpeta `menu/recast-retratos`. No necesitas `menu/mandys-relove-reset.luau`, que solo se usa en las pruebas del código.
+Si prefieres tomar los archivos de este repositorio en lugar del zip, `mod/recast.asi` va en `plugins`, y `menu/recast.luau` va en `scripts` junto con toda la carpeta `menu/recast-retratos`. En LMB, `mod/recast.asi` va en `mods` con el nombre `recast.dll`. No necesitas `menu/mandys-relove-reset.luau`, que solo se usa en las pruebas del código.
 
 ## Instalar en Linux
 
 Es experimental y todavía no se ha probado dentro del juego. Corre de forma nativa con PengVIn, sin VISE. Necesitas una versión de PengVIn que acepte mods, o sea, que tenga la pestaña Mods, y la versión 1.0.2.1 de Xbox.
 
 1. Respalda tus partidas y cierra el juego.
-2. Descarga `ReCast-1.1.1-Linux.zip` desde [la última versión](https://github.com/Chaneklaus/ReCast/releases/latest).
+2. Descarga `ReCast-1.2.0-Linux.zip` desde [la última versión](https://github.com/Chaneklaus/ReCast/releases/latest).
 3. En el PengVIn Launcher, abre la pestaña Mods y elige una carpeta de mods si todavía no tienes una.
 4. Copia la carpeta `recast` completa ahí dentro y enciende ReCast en la pestaña Mods.
 5. Ya en el juego, abre el menú con F3, o con LB + cruceta izquierda en el control.
 
-No uses los archivos de Windows, porque PengVIn no carga los `.asi`. Los ajustes, el registro y tus favoritos quedan en `.pengvin/data/recast/`, dentro de la carpeta de mods. En Linux no se ven las fotos que el mod agrega al teléfono ni sus letras en el mapa: salen las del juego.
+No uses los archivos de Windows, porque PengVIn no carga los `.asi`. Los ajustes, el registro y tus favoritos quedan en `.pengvin/data/recast/`, dentro de la carpeta de mods. En Linux no se ven las fotos que el mod agrega al teléfono, sus letras en el mapa ni sus caras en las fichas de misiones: salen las del juego.
 
 Si algo falla, abre un issue con tu distribución, tu tarjeta gráfica, tu versión de PengVIn, una captura y `protagonist-swap.log`.
 
@@ -170,10 +196,10 @@ Si algo falla, abre un issue con tu distribución, tu tarjeta gráfica, tu versi
 2. Abre el menú del mod, entra a Options y presiona **Uninstall**.
 3. Guarda la partida y cárgala. Desde ahí el mod queda apagado, y el juego te va diciendo qué sigue: quién está regresando, con quién tienes que jugar o a quién cambiarle la ropa en el armario.
 4. Cuando Lucia y Jason ya tienen su cuerpo, el juego guarda solo. Si no puede, te pide que guardes tú.
-5. Espera el mensaje "Saved. You can delete the mod now." Quiere decir que ya se guardó y que puedes borrar el mod.
+5. Espera el mensaje "Saved. Save by hand too, then delete the mod." Quiere decir que el juego ya guardó y que falta que guardes tú una vez más. Hazlo encima de la partida del paso 3, porque esa todavía trae el cuerpo del personaje.
 6. ¿Tienes otras partidas que quieras conservar? También pueden traer el cuerpo de un personaje. Carga cada una, espera a que regresen Lucia y Jason y guárdala a mano.
 7. Cierra el juego y borra los archivos del mod:
-   - En `plugins`: `recast.asi` y los archivos que empiezan con `protagonist-swap`.
+   - En `plugins`, o en `mods` si juegas en LMB: `recast.asi` o `recast.dll`, y los archivos que empiezan con `protagonist-swap`.
    - En `scripts`: `recast.luau`, la carpeta `recast-retratos` y `.data/recast.json`.
    - En Linux: la carpeta `recast` de tu carpeta de mods y, junto a ella, `.pengvin/data/recast/`.
 
@@ -210,7 +236,7 @@ Si eres dueño de parte del material y algo te preocupa, abre un issue.
 
 ## Compilarlo
 
-`cargo build --release --locked` (Rust; con las herramientas GNU, MinGW-w64 en el PATH). Cambia el nombre de `target/release/protagonist_swap.dll` a `recast.asi`.
+`cargo build --release --locked` (Rust; con las herramientas GNU, MinGW-w64 en el PATH). Cambia el nombre de `target/release/protagonist_swap.dll` a `recast.asi`, o a `recast.dll` para LMB.
 
 En Linux, el mismo comando genera `target/release/libprotagonist_swap.so`. Cámbiale el nombre a `librecast.so`, ponlo junto a `mod/pengvin/recast/mod.toml` y copia las imágenes de `menu/recast-retratos` a una carpeta `recast-retratos` en ese mismo lugar.
 
@@ -225,4 +251,4 @@ GPL-3.0 o posterior, ver `LICENSE`. Puedes usarlo, modificarlo y compartirlo, si
 - Menyoo DX12 (joeplenty): las claves de los personajes.
 - PengVIn: la interfaz que usan sus mods, que sigue `src/pengvin.rs`.
 
-Y gracias a todos los que me han ayudado a construir esto con reportes, arreglos e ideas: Ashcrow0, StechnerX, LouislordtoA9, sandersonie-bit, SireRoxas, llamamanguysays, NavishCL, StaticalstarYT, hammadhtareen-arch, EndoStaticYT, minus10intelligence, tmntanno, Guanzhw, nickolasdeluca, mcmax92, manderson1356, Wesker, meisterinno, ghoeress, momen, gqsak, DrDrinks, Zansteria, Medved1917, RyuzakiL19, ezpz231, bignegan, Sjune-coder, titobene777, Wolphz y alstarskyz.
+Y gracias a todos los que me han ayudado a construir esto con reportes, arreglos e ideas: Ashcrow0, StechnerX, LouislordtoA9, sandersonie-bit, SireRoxas, llamamanguysays, NavishCL, StaticalstarYT, hammadhtareen-arch, EndoStaticYT, minus10intelligence, tmntanno, Guanzhw, nickolasdeluca, mcmax92, manderson1356, Wesker, meisterinno, ghoeress, momen, gqsak, DrDrinks, Zansteria, Medved1917, RyuzakiL19, ezpz231, bignegan, Sjune-coder, titobene777, Wolphz, alstarskyz, ajookj2929-ctrl y jzd930909.
