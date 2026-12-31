@@ -774,8 +774,10 @@ pub fn install(base: usize) {
         let mut b = vec![0u8; bytes.len()];
         mem::bytes(base + rva, &mut b) && b == bytes
     };
-    // As the game has it, or with a jump of the runner's in its first 5 bytes (LMB).
-    let starts = |rva: usize, bytes: &[u8]| is(rva, bytes) || is(rva, &[0xE9]) && is(rva + 5, &bytes[5..]);
+    let starts = |rva: usize, bytes: &[u8]| {
+        let mut b = vec![0u8; bytes.len()];
+        mem::bytes(base + rva, &mut b) && begins(&b, bytes)
+    };
     let mut call = [0u8; 5];
     let checks = [
         starts(LOCK, &LOCK_PROLOGUE),
@@ -795,10 +797,21 @@ pub fn install(base: usize) {
     match placed {
         Ok(()) => {
             KEEP_ON.store(is(LOAD, &LOAD_PROLOGUE) && is(IS_IN, &IS_IN_PROLOGUE), Relaxed);
-            say(format_args!("picture: 2 hooks placed{}", if KEEP_ON.load(Relaxed) { ", the partner's are kept in memory" } else { "; the loader is not as expected: none is kept" }));
+            let kept = match (KEEP_ON.load(Relaxed), NAMES_ON.load(Relaxed)) {
+                (true, true) => ", the partner's are kept in memory",
+                (true, false) => "; without the names none is kept",
+                _ => "; the loader is not as expected: none is kept",
+            };
+            say(format_args!("picture: 2 hooks placed{kept}"));
         }
         Err(e) => say(format_args!("picture: NOT placed, the phone keeps its own: {e}")),
     }
+}
+
+/// As the game has it, or with a jump of the runner's in its first 5 bytes (LMB), and traps or nops over what was
+/// left of the last instruction it moved (Tequila 1.0.0, for its Exit Game row).
+fn begins(found: &[u8], bytes: &[u8]) -> bool {
+    found == bytes || found[0] == 0xE9 && found[5..].iter().zip(&bytes[5..]).all(|(f, b)| f == b || matches!(f, 0xCC | 0x90))
 }
 
 /// Where our code goes on, and whether the routine's first bytes are still to be run: as the game has them, or
@@ -940,6 +953,23 @@ mod tests {
     use super::*;
 
     const NONE: [&[&str]; 2] = [&[], &[]];
+
+    #[test]
+    fn a_routine_hooked_by_the_runner_is_still_the_games() {
+        let game = WORDS_OF_PROLOGUE;
+        let with = |n: usize, new: &[u8]| {
+            let mut b = game;
+            b[..n].copy_from_slice(new);
+            b
+        };
+        assert!(begins(&game, &game));
+        assert!(begins(&with(5, &[0xE9, 1, 2, 3, 4]), &game)); // LMB
+        assert!(begins(&with(7, &[0xE9, 1, 2, 3, 4, 0xCC, 0xCC]), &game)); // Tequila 1.0.0
+        assert!(begins(&with(7, &[0xE9, 1, 2, 3, 4, 0x90, 0x90]), &game));
+        assert!(!begins(&with(7, &[0xE9, 1, 2, 3, 4, 5, 6]), &game));
+        assert!(!begins(&with(5, &[0xE8, 1, 2, 3, 4]), &game));
+        assert!(!begins(&with(1, &[0xCC]), &game));
+    }
 
     #[test]
     fn her_name_and_nothing_else() {

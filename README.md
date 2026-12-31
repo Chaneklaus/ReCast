@@ -122,6 +122,7 @@ Lucia's place and Jason's are apart: what is picked, reset or trained for one ch
 - Fixed: the line a sunburn left at the hips. Thanks to ajookj2929-ctrl and jzd930909 for the reports.
 - Fixed: the picture in the race ranking and the mini-golf score table turned into a white square from the second time you opened it. Thanks to sandersonie-bit for the report.
 - Fixed: with LMB, the game's texts kept Lucia's and Jason's names instead of the character's.
+- Fixed: with Tequila 1.0.0 in Native mode, the names in the game's texts did not change, and the character's picture in the phone could stay empty and crash the game. Thanks to lowroar-enjoyer for the report.
 - Fixed: closing the menu with F3 while you were searching left the keyboard on the screen.
 - Fixed: ReCast no longer adds everyday clothes or sleepwear when a scene requests Lucia's full body without garments. Thanks to Medved1917 for the report.
 - Fixed: going back to Lucia after Alicia, Andrea, Bianca, Camila, Cellerica Natalie, Janice, Marta, Selina or Vanessa could leave her without a head, also with Uninstall.
