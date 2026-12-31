@@ -217,7 +217,15 @@ Después de presionarlo, ese mismo botón dice **Turn the Mod On Again**, por si
 
 ## Dónde se ha probado
 
-En una sola computadora: la versión 1.0.2.1 de Xbox, con vodka y VISE 0.4.0, y una tarjeta NVIDIA. El menú actual se probó con VISE 0.9.10. Con cualquier otra versión del juego, el mod nota que el código es distinto y se queda apagado.
+Dentro del juego, con varias versiones del mod, en Windows y con la versión 1.0.2.1 de Xbox:
+
+| Port | Versiones | Con VISE |
+|---|---|---|
+| **vodka** | 0.9.0, 0.9.2 | 0.4.0, 0.9.10, 1.2.1 |
+| **Tequila** | 0.8.2, 1.0.0 | 1.1.0, 1.2.1 |
+| **LMB** | 0.9.1 | 1.2.1 |
+
+Todo en una misma computadora, con tarjeta NVIDIA. Con cualquier otra versión del juego, el mod nota que el código es distinto y se queda apagado.
 
 La versión de Linux pasa sus pruebas automáticas, pero nadie la ha probado todavía dentro del juego. Si la usas, cuéntame cómo te fue.
 

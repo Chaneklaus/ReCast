@@ -157,7 +157,15 @@ If you own any of the material and have a concern, please open an issue.
 
 ## Tested with
 
-Only one computer: the Xbox version 1.0.2.1, vodka and VISE 0.4.0 (the current menu, with VISE 0.9.10), with an NVIDIA card. On any other game version the mod finds that the code differs and stays off.
+In the game, over several versions of the mod, on Windows with the Xbox version 1.0.2.1:
+
+| Port | Versions | With VISE |
+|---|---|---|
+| **vodka** | 0.9.0, 0.9.2 | 0.4.0, 0.9.10, 1.2.1 |
+| **Tequila** | 0.8.2, 1.0.0 | 1.1.0, 1.2.1 |
+| **LMB** | 0.9.1 | 1.2.1 |
+
+All on one computer, with an NVIDIA card. On any other game version the mod finds that the code differs and stays off.
 
 The Linux version passes its own tests, but nobody has tried it in the game yet. Reports are welcome.
 
